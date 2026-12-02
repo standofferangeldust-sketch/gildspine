@@ -17,6 +17,17 @@
    Подключение (после js/data.js):  <script src="js/abyss-pass.js" defer></script>
    Язык RU / EN — из localStorage («gildspine-lang», как в js/i18n.js).
    Одно и то же имя и те же ответы всегда дают одну и ту же карту.
+
+   ОПТИМИЗАЦИЯ ДЛЯ СМАРТФОНОВ (IS_MOBILE: ширина < 768px или pointer: coarse):
+     • фон святилища — лёгкие CSS-трансформации (rotate / scale / translate,
+       will-change: transform) вместо canvas-цикла; частиц в 4 раза меньше;
+     • без backdrop-filter: оверлей — глубокий градиент rgba(10,10,15,.96);
+     • карта рисуется в 720×960 без shadowBlur и тяжёлых текстур (≈0.1 с);
+       полноразмерный PNG 1080×1440 дорисовывается по нажатию «Скачать»;
+     • 3D-наклон: requestAnimationFrame + transform: perspective(1000px)
+       rotateX() rotateY(), блики двигаются только через transform;
+     • окно результата помещается в экран: карта подбирается по высоте,
+       кнопки видны сразу; оверлей прокручивается (overflow-y: auto) на малых экранах.
    ========================================================================== */
 
 (function () {
@@ -26,6 +37,9 @@
 
   var doc = document;
   var html = doc.documentElement;
+
+  // телефон / планшет с касанием: включаем облегчённый режим графики
+  var IS_MOBILE = window.innerWidth < 768 || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
   var CFG = {
     langKey: 'gildspine-lang',
@@ -473,12 +487,15 @@
     ctx.restore();
   }
 
-  function drawCard(canvas, r, L) {
+  // lite = без shadowBlur и с облегчёнными текстурами; outW — ширина холста (чертёж всегда 1080×1440)
+  function drawCard(canvas, r, L, lite, outW) {
     var W = CFG.W;
     var H = CFG.H;
-    canvas.width = W;
-    canvas.height = H;
+    var k = (outW || W) / W;
+    canvas.width = Math.round(W * k);
+    canvas.height = Math.round(H * k);
     var ctx = canvas.getContext('2d');
+    ctx.setTransform(k, 0, 0, k, 0, 0);
     var ab = abyssInfo(r.winner);
     var abName = String(loc(ab.name)).toUpperCase();
     var prophecy = PROPHECIES[r.winner][r.prophecyIndex][L];
@@ -515,7 +532,7 @@
     ctx.fillRect(0, 0, W, H);
 
     // 2. текстура: шлифованный металл, ромбовая решётка, лучи, зерно
-    for (i = 0; i < H; i += 2) {
+    for (i = 0; i < H; i += (lite ? 4 : 2)) {
       ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,' + (rnd() * 0.035).toFixed(3) + ')' : 'rgba(0,0,0,' + (rnd() * 0.07).toFixed(3) + ')';
       ctx.fillRect(0, i, W, 1);
     }
@@ -529,8 +546,9 @@
     ctx.stroke();
     ctx.save();
     ctx.translate(W / 2, 660);
-    for (i = 0; i < 72; i++) {
-      ctx.rotate(Math.PI / 36);
+    var rayN = lite ? 36 : 72;
+    for (i = 0; i < rayN; i++) {
+      ctx.rotate(Math.PI * 2 / rayN);
       ctx.fillStyle = rgba(ab.light, i % 2 ? 0.045 : 0.02);
       ctx.beginPath();
       ctx.moveTo(0, 0); ctx.lineTo(900, -26); ctx.lineTo(900, 26);
@@ -538,15 +556,25 @@
       ctx.fill();
     }
     ctx.restore();
-    for (i = 0; i < 15000; i++) {
+    for (i = 0; i < (lite ? 2600 : 15000); i++) {
       ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.3)';
       ctx.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 1.6, 1 + rnd() * 1.6);
     }
 
     // 3. двойная золотая рамка, узоры, руны, микротекст, угловые орнаменты
     ctx.save();
-    ctx.shadowColor = 'rgba(201,162,39,.6)';
-    ctx.shadowBlur = 18;
+    if (lite) {                                  // широкая полупрозрачная обводка вместо shadowBlur
+      roundRect(ctx, 30, 30, W - 60, H - 60, 34);
+      ctx.lineWidth = 24;
+      ctx.strokeStyle = 'rgba(201,162,39,.14)';
+      ctx.stroke();
+      ctx.lineWidth = 15;
+      ctx.strokeStyle = 'rgba(230,196,87,.16)';
+      ctx.stroke();
+    } else {
+      ctx.shadowColor = 'rgba(201,162,39,.6)';
+      ctx.shadowBlur = 18;
+    }
     roundRect(ctx, 30, 30, W - 60, H - 60, 34);
     ctx.lineWidth = 9;
     ctx.strokeStyle = goldGrad(ctx, 0, 0, W, H);
@@ -616,8 +644,16 @@
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'center';
     ctx.save();
-    ctx.shadowColor = 'rgba(201,162,39,.8)';
-    ctx.shadowBlur = 26;
+    if (lite) {                                  // мягкий градиентный ореол вместо shadowBlur
+      var hg = ctx.createRadialGradient(W / 2, 150, 0, W / 2, 150, 360);
+      hg.addColorStop(0, 'rgba(201,162,39,.24)');
+      hg.addColorStop(1, 'rgba(201,162,39,0)');
+      ctx.fillStyle = hg;
+      ctx.fillRect(W / 2 - 360, 60, 720, 180);
+    } else {
+      ctx.shadowColor = 'rgba(201,162,39,.8)';
+      ctx.shadowBlur = 26;
+    }
     ctx.font = '800 66px ' + MONO;
     ctx.fillStyle = goldGrad(ctx, 0, 100, 0, 170);
     spaced(ctx, 'GILDSPINE', W / 2, 170, 16);
@@ -755,16 +791,34 @@
     ctx.textAlign = 'center';
     var size = fitSize(ctx, r.name, 840, 96, 800, 8, 44);
     ctx.save();
-    ctx.shadowColor = 'rgba(201,162,39,.75)';
-    ctx.shadowBlur = 24;
+    if (lite) {
+      var cg = ctx.createLinearGradient(0, 1060, 0, 1160);
+      cg.addColorStop(0, 'rgba(201,162,39,0)');
+      cg.addColorStop(0.5, 'rgba(201,162,39,.2)');
+      cg.addColorStop(1, 'rgba(201,162,39,0)');
+      ctx.fillStyle = cg;
+      ctx.fillRect(120, 1060, 840, 100);
+    } else {
+      ctx.shadowColor = 'rgba(201,162,39,.75)';
+      ctx.shadowBlur = 24;
+    }
     ctx.font = '800 ' + size + 'px ' + MONO;
     ctx.fillStyle = goldGrad(ctx, 0, 1070, 0, 1140);
     spaced(ctx, r.name, cx, 1128, 8);
     ctx.restore();
 
     ctx.save();
-    ctx.shadowColor = rgba(ab.light, 0.9);
-    ctx.shadowBlur = 16;
+    if (lite) {
+      var ng = ctx.createLinearGradient(0, 1148, 0, 1204);
+      ng.addColorStop(0, rgba(ab.light, 0));
+      ng.addColorStop(0.5, rgba(ab.light, 0.2));
+      ng.addColorStop(1, rgba(ab.light, 0));
+      ctx.fillStyle = ng;
+      ctx.fillRect(120, 1148, 840, 56);
+    } else {
+      ctx.shadowColor = rgba(ab.light, 0.9);
+      ctx.shadowBlur = 16;
+    }
     var nameLine = '◈ ' + abName + ' ◈';
     var nSize = fitSize(ctx, nameLine, 840, 38, 700, 5, 22);
     ctx.font = '700 ' + nSize + 'px ' + MONO;
@@ -852,7 +906,7 @@
 
     /* святилище */
     'html.ap-lock,html.ap-lock body{overflow:hidden}',
-    '.ap-overlay{position:fixed;inset:0;z-index:100050;display:flex;align-items:center;justify-content:center;overflow-y:auto;overscroll-behavior:contain;',
+    '.ap-overlay{position:fixed;top:0;left:0;width:100%;height:100vh;height:100dvh;z-index:100050;display:flex;align-items:center;justify-content:center;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;',
     "background:radial-gradient(80% 70% at 50% 40%,#17101f,#08070c 70%);font-family:'JetBrains Mono',ui-monospace,monospace;color:#d9cfa8;",
     'opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s}',
     '.ap-overlay.is-open{opacity:1;visibility:visible;transition-delay:0s}',
@@ -906,24 +960,54 @@
 
     /* результат: 3D-осмотр карты */
     '.ap-result{display:flex;flex-direction:column;align-items:center;gap:1rem;width:100%}',
-    '.ap-card-wrap{perspective:1100px;width:min(440px,88vw,calc(60vh * .75));touch-action:none}',
-    '.ap-tilt{position:relative;width:100%;aspect-ratio:3/4;border-radius:5%;transform-style:preserve-3d;',
-    'transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .35s cubic-bezier(.22,1,.36,1);will-change:transform;',
+    '.ap-card-wrap{width:min(440px,88vw,max(160px,calc((100vh - 235px) * .75)));width:min(440px,88vw,max(160px,calc((100dvh - 235px) * .75)));touch-action:none}',
+    '.ap-tilt{position:relative;width:100%;aspect-ratio:3/4;border-radius:5%;transform:perspective(1000px);will-change:transform;backface-visibility:hidden;',
     'box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 60px var(--glow,rgba(201,162,39,.35))}',
-    '.ap-tilt.is-active{transition:transform .08s linear}',
     '.ap-tilt.is-idle{animation:ap-sway 7s ease-in-out infinite}',
-    '@keyframes ap-sway{0%,100%{transform:rotateX(2deg) rotateY(-7deg)}50%{transform:rotateX(-2deg) rotateY(7deg)}}',
+    '@keyframes ap-sway{0%,100%{transform:perspective(1000px) rotateX(2deg) rotateY(-7deg)}50%{transform:perspective(1000px) rotateX(-2deg) rotateY(7deg)}}',
     '.ap-tilt canvas{display:block;width:100%;height:100%;border-radius:5%}',
-    '.ap-holo,.ap-sheen{position:absolute;inset:0;border-radius:5%;pointer-events:none;opacity:0;transition:opacity .4s}',
-    '.ap-holo{mix-blend-mode:color-dodge;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,244,200,.7),transparent 42%),',
-    'conic-gradient(from var(--ha,0deg) at var(--gx,50%) var(--gy,50%),rgba(255,215,0,.0),rgba(255,215,0,.45),rgba(123,44,191,.4),rgba(139,0,0,.4),rgba(255,236,170,.5),rgba(255,215,0,0))}',
-    '.ap-sheen{mix-blend-mode:overlay;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.55) 50%,transparent 68%);background-size:240% 240%;background-position:var(--sx,50%) var(--sy,50%)}',
-    '.ap-tilt.is-active .ap-holo{opacity:.85}.ap-tilt.is-active .ap-sheen{opacity:.7}',
+    /* блики: статичные градиенты, двигаются только через transform (без перерисовки) */
+    '.ap-holo{position:absolute;inset:0;border-radius:5%;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .4s}',
+    '.ap-glare,.ap-sheen{position:absolute;left:-50%;top:-50%;width:200%;height:200%;will-change:transform}',
+    '.ap-glare{mix-blend-mode:color-dodge;background:radial-gradient(circle at 50% 50%,rgba(255,244,200,.75),transparent 20%),',
+    'conic-gradient(from 0deg at 50% 50%,rgba(255,215,0,0),rgba(255,215,0,.35),rgba(123,44,191,.32),rgba(139,0,0,.32),rgba(255,236,170,.4),rgba(255,215,0,0))}',
+    '.ap-sheen{mix-blend-mode:overlay;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.5) 50%,transparent 60%)}',
+    '.ap-tilt.is-active .ap-holo{opacity:.85}',
     '.ap-reveal{animation:ap-reveal 1s cubic-bezier(.22,1,.36,1) both}',
-    '@keyframes ap-reveal{from{opacity:0;transform:scale(.72) rotateY(40deg);filter:brightness(2.4) blur(8px)}to{opacity:1;transform:none;filter:none}}',
+    '@keyframes ap-reveal{from{opacity:0;transform:perspective(1000px) scale(.72) rotateY(40deg);filter:brightness(2.4) blur(8px)}to{opacity:1;transform:perspective(1000px);filter:none}}',
     '.ap-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.8rem}',
     '.ap-hint{margin:0;max-width:44ch;font-size:.7rem;line-height:1.6;text-align:center;color:#8d8670}',
-    '@media (prefers-reduced-motion:reduce){.ap-entry__btn,.ap-entry__btn::before,.ap-entry__glyph,.ap-tilt.is-idle{animation:none}.ap-panel,.ap-overlay{transition-duration:.01ms}}',
+    /* лёгкий фон святилища для телефонов: только transform / opacity */
+    '.ap-bgm{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;color:var(--ap-ac,#c9a227);transition:color .7s ease;opacity:0;animation:ap-fadein 1.4s ease .2s forwards}',
+    '@keyframes ap-fadein{to{opacity:1}}',
+    '.ap-bgm__glow{position:absolute;left:50%;top:46%;width:130vmin;height:130vmin;margin:-65vmin 0 0 -65vmin;border-radius:50%;',
+    'background:radial-gradient(circle,currentColor,transparent 62%);opacity:.22;will-change:transform,opacity;animation:ap-pulse 4.4s ease-in-out infinite}',
+    '.ap-bgm__ring{position:absolute;left:50%;top:46%;width:86vmin;height:86vmin;margin:-43vmin 0 0 -43vmin;will-change:transform;animation:ap-rot 70s linear infinite}',
+    '.ap-bgm__ring--b{width:60vmin;height:60vmin;margin:-30vmin 0 0 -30vmin;animation-duration:50s;animation-direction:reverse}',
+    '.ap-bgm svg{display:block;width:100%;height:100%;opacity:.7}',
+    '.ap-bgp{position:absolute;bottom:-12px;border-radius:50%;background:currentColor;opacity:0;will-change:transform,opacity;animation:ap-rise linear infinite}',
+    '@keyframes ap-rot{to{transform:rotate(360deg)}}',
+    '@keyframes ap-pulse{0%,100%{transform:scale(.94);opacity:.16}50%{transform:scale(1.04);opacity:.3}}',
+    '@keyframes ap-rise{0%{transform:translate3d(0,0,0);opacity:0}12%{opacity:.8}100%{transform:translate3d(var(--dx,0),-110vh,0);opacity:0}}',
+    'html.ap-lock .ap-entry__btn,html.ap-lock .ap-entry__btn::before,html.ap-lock .ap-entry__glyph{animation-play-state:paused}',
+
+    /* ТЕЛЕФОНЫ: без backdrop-filter, без filter-анимаций и blend-режимов, всё помещается в экран */
+    '@media (max-width:767px),(pointer:coarse){',
+    '.ap-overlay{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(180deg,rgba(10,10,15,.96),rgba(8,7,12,.98))}',
+    '.ap-entry__btn{animation:none;box-shadow:0 0 22px rgba(201,162,39,.3),inset 0 0 16px rgba(201,162,39,.1);transition:transform .3s ease}',
+    '.ap-entry__btn::before{animation:none;background:conic-gradient(from 30deg,#8b0000,#c9a227,#fff0b8,#c9a227,#7b2cbf,#8b0000)}',
+    '.ap-entry__btn:hover{transform:none;box-shadow:0 0 22px rgba(201,162,39,.3),inset 0 0 16px rgba(201,162,39,.1)}',
+    '.ap-ring svg{filter:none}',
+    '.ap-glare,.ap-sheen{mix-blend-mode:normal}.ap-glare{opacity:.55}.ap-sheen{opacity:.5}',
+    '.ap-tilt{box-shadow:0 14px 34px rgba(0,0,0,.65)}',
+    '@keyframes ap-reveal{from{opacity:0;transform:perspective(1000px) scale(.8)}to{opacity:1;transform:perspective(1000px)}}',
+    '.ap-stage{padding-top:max(2.8rem,env(safe-area-inset-top,0px));padding-bottom:max(1rem,env(safe-area-inset-bottom,0px));gap:.9rem}',
+    '.ap-result{gap:.7rem}',
+    '.ap-actions{width:100%;gap:.6rem}',
+    '.ap-actions .ap-btn{flex:1 1 140px;min-height:50px;padding:0 .7rem;font-size:.7rem;line-height:1.25;text-align:center;white-space:normal}',
+    '}',
+    '@media (max-height:720px){.ap-hint{display:none}}',
+    '@media (prefers-reduced-motion:reduce){.ap-entry__btn,.ap-entry__btn::before,.ap-entry__glyph,.ap-tilt.is-idle,.ap-bgm,.ap-bgm *{animation:none!important}.ap-bgm{opacity:1}.ap-panel,.ap-overlay{transition-duration:.01ms}}',
     '@media print{.ap-overlay,.ap-entry{display:none!important}}'
   ].join('');
 
@@ -1043,6 +1127,10 @@
   }
 
   function bgStart() {
+    if (IS_MOBILE) {                                  // лёгкий CSS-фон: перезапускаем плавное появление
+      if (ui.bgm) { ui.bgm.style.display = ''; ui.bgm.style.animation = 'none'; void ui.bgm.offsetWidth; ui.bgm.style.animation = ''; }
+      return;
+    }
     if (bg.running) return;
     bg.running = true;
     bg.t0 = performance.now();
@@ -1053,8 +1141,67 @@
   }
 
   function bgStop() {
+    if (IS_MOBILE) { if (ui.bgm) ui.bgm.style.display = 'none'; return; }  // ничего не анимируем в фоне
     bg.running = false;
     window.cancelAnimationFrame(bg.raf);
+  }
+
+  // SVG алхимического круга: рисуется один раз, вращается только через CSS transform
+  function ringSvg(kind) {
+    var out = '<svg viewBox="-100 -100 200 200" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1">';
+    var i;
+    if (kind === 'a') {
+      out += '<circle r="96" stroke-width="1.6"/><circle r="90" stroke-dasharray="1 5"/><circle r="72" stroke-width="1.3"/>';
+      for (var f = 0; f < 2; f++) {
+        var pts = [];
+        for (i = 0; i < 3; i++) {
+          var a = (i * 120 + f * 60 - 90) * Math.PI / 180;
+          pts.push((Math.cos(a) * 72).toFixed(1) + ',' + (Math.sin(a) * 72).toFixed(1));
+        }
+        out += '<polygon points="' + pts.join(' ') + '" opacity=".6"/>';
+      }
+      for (i = 0; i < RUNES.length; i++) {
+        out += '<text transform="rotate(' + (i * 360 / RUNES.length).toFixed(1) + ') translate(0,-82)" text-anchor="middle" font-size="7" fill="currentColor" stroke="none">' + RUNES.charAt(i) + '</text>';
+      }
+    } else {
+      out += '<circle r="94" stroke-dasharray="6 4"/><circle r="78"/>' +
+        '<rect x="-55" y="-55" width="110" height="110" opacity=".6" transform="rotate(45)"/>' +
+        '<rect x="-55" y="-55" width="110" height="110" opacity=".4"/>';
+    }
+    return out + '</svg>';
+  }
+
+  // лёгкий фон для телефонов: свечение, два вращающихся круга и всего 28 частиц (на ПК — 110)
+  function buildMobileBg() {
+    var box = el('div', 'ap-bgm');
+    box.setAttribute('aria-hidden', 'true');
+    box.appendChild(el('div', 'ap-bgm__glow'));
+    var a = el('div', 'ap-bgm__ring');
+    a.innerHTML = ringSvg('a');
+    var b = el('div', 'ap-bgm__ring ap-bgm__ring--b');
+    b.innerHTML = ringSvg('b');
+    box.appendChild(a);
+    box.appendChild(b);
+    var r = rng(777);
+    for (var i = 0; i < 28; i++) {
+      var p = el('i', 'ap-bgp');
+      var size = 1.5 + r() * 2;
+      p.style.left = (r() * 100).toFixed(1) + '%';
+      p.style.width = p.style.height = size.toFixed(1) + 'px';
+      p.style.animationDuration = (9 + r() * 9).toFixed(1) + 's';
+      p.style.animationDelay = (-r() * 14).toFixed(1) + 's';
+      p.style.setProperty('--dx', ((r() - 0.5) * 60).toFixed(0) + 'px');
+      if (r() < 0.3) p.style.background = '#fff0b8';
+      box.appendChild(p);
+    }
+    return box;
+  }
+
+  // акцент святилища (на телефонах — через CSS-переменную, цвет плавно перетекает)
+  function setAccent(hex) {
+    if (!IS_MOBILE || !ui.overlay) return;
+    if (hex) ui.overlay.style.setProperty('--ap-ac', hex);
+    else ui.overlay.style.removeProperty('--ap-ac');
   }
 
   /* ==========================================================================
@@ -1077,9 +1224,13 @@
     ui.overlay.setAttribute('aria-modal', 'true');
     ui.overlay.setAttribute('aria-hidden', 'true');
 
-    bg.canvas = el('canvas', 'ap-bg');
-    bg.canvas.setAttribute('aria-hidden', 'true');
-    bg.ctx = bg.canvas.getContext('2d');
+    if (IS_MOBILE) {
+      ui.bgm = buildMobileBg();                       // без canvas-цикла
+    } else {
+      bg.canvas = el('canvas', 'ap-bg');
+      bg.canvas.setAttribute('aria-hidden', 'true');
+      bg.ctx = bg.canvas.getContext('2d');
+    }
 
     ui.close = el('button', 'ap-close', '×');
     ui.close.type = 'button';
@@ -1110,7 +1261,7 @@
     ui.flash = el('div', 'ap-flash');
     ui.flash.setAttribute('aria-hidden', 'true');
 
-    ui.overlay.appendChild(bg.canvas);
+    ui.overlay.appendChild(IS_MOBILE ? ui.bgm : bg.canvas);
     ui.overlay.appendChild(ui.close);
     ui.overlay.appendChild(ui.stage);
     ui.overlay.appendChild(ui.flash);
@@ -1214,6 +1365,7 @@
     state.answers[state.step - 1] = id;
     btn.classList.add('is-picked');
     bg.target = hexRgb(ABYSS_BASE[id].light);      // святилище подстраивается под выбор
+    setAccent(ABYSS_BASE[id].light);
     var next = state.step + 1;
     window.setTimeout(function () { if (next > 4) forge(); else go(next); }, reduced() ? 0 : 260);
   }
@@ -1256,7 +1408,10 @@
     // карта рисуется параллельно с анимацией
     ensureFonts().then(function () {
       if (my !== token) return;
-      try { makeCard(); cardReady = true; } catch (e) { cardReady = false; }
+      window.setTimeout(function () {                  // сначала отрисуется первый кадр анимации ковки
+        if (my !== token) return;
+        try { makeCard(); cardReady = true; } catch (e) { cardReady = false; }
+      }, IS_MOBILE ? 60 : 0);
     });
 
     (function tick() {
@@ -1291,7 +1446,8 @@
 
   function makeCard() {
     cardCanvas = doc.createElement('canvas');
-    drawCard(cardCanvas, state.result, lang());
+    // на телефоне: 720×960 без shadowBlur — карта рисуется почти мгновенно
+    drawCard(cardCanvas, state.result, lang(), IS_MOBILE, IS_MOBILE ? 720 : CFG.W);
   }
 
   function showResult(ready) {
@@ -1323,8 +1479,10 @@
     cardCanvas.setAttribute('role', 'img');
     cardCanvas.setAttribute('aria-label', t('cardAlt', { name: r.name }));
     tilt.appendChild(cardCanvas);
-    tilt.appendChild(el('div', 'ap-holo'));
-    tilt.appendChild(el('div', 'ap-sheen'));
+    var holo = el('div', 'ap-holo');
+    holo.appendChild(el('div', 'ap-glare'));
+    holo.appendChild(el('div', 'ap-sheen'));
+    tilt.appendChild(holo);
     wrap.appendChild(tilt);
     ui.result.appendChild(wrap);
     bindTilt(wrap, tilt);
@@ -1344,43 +1502,70 @@
     window.setTimeout(function () { if (isOpen) dl.focus({ preventScroll: true }); }, 400);
   }
 
-  // 3D-наклон и голографический блик: мышь, касание, наклон устройства
+  // 3D-наклон и голографический блик: мышь, касание, наклон устройства.
+  // Всё двигается через transform в requestAnimationFrame: тени и градиенты не перерисовываются.
   function bindTilt(wrap, tilt) {
+    var glare = tilt.querySelector('.ap-glare');
+    var sheen = tilt.querySelector('.ap-sheen');
+    var cur = { rx: 0, ry: 0, gx: 0.5, gy: 0.5 };
+    var tgt = { rx: 0, ry: 0, gx: 0.5, gy: 0.5 };
+    var amp = IS_MOBILE ? 0.85 : 1;
     var raf = 0;
-    var next = null;
-    function apply() {
+    var rect = null;
+
+    function frame() {
       raf = 0;
-      if (!next) return;
-      tilt.style.setProperty('--rx', next.rx.toFixed(2) + 'deg');
-      tilt.style.setProperty('--ry', next.ry.toFixed(2) + 'deg');
-      tilt.style.setProperty('--gx', next.gx.toFixed(1) + '%');
-      tilt.style.setProperty('--gy', next.gy.toFixed(1) + '%');
-      tilt.style.setProperty('--sx', (100 - next.gx).toFixed(1) + '%');
-      tilt.style.setProperty('--sy', (100 - next.gy).toFixed(1) + '%');
-      tilt.style.setProperty('--ha', (next.gx * 3.6).toFixed(0) + 'deg');
+      var kk = 0.22;                                    // сглаживание: плавно догоняем цель
+      cur.rx += (tgt.rx - cur.rx) * kk;
+      cur.ry += (tgt.ry - cur.ry) * kk;
+      cur.gx += (tgt.gx - cur.gx) * kk;
+      cur.gy += (tgt.gy - cur.gy) * kk;
+      tilt.style.transform = 'perspective(1000px) rotateX(' + cur.rx.toFixed(2) + 'deg) rotateY(' + cur.ry.toFixed(2) + 'deg)';
+      glare.style.transform = 'translate3d(' + ((cur.gx - 0.5) * 40).toFixed(1) + '%,' + ((cur.gy - 0.5) * 40).toFixed(1) + '%,0) rotate(' + (cur.gx * 50).toFixed(1) + 'deg)';
+      sheen.style.transform = 'translate3d(' + ((0.5 - cur.gx) * 60).toFixed(1) + '%,' + ((0.5 - cur.gy) * 60).toFixed(1) + '%,0)';
+      if (Math.abs(tgt.rx - cur.rx) > 0.03 || Math.abs(tgt.ry - cur.ry) > 0.03 ||
+        Math.abs(tgt.gx - cur.gx) > 0.002 || Math.abs(tgt.gy - cur.gy) > 0.002) {
+        raf = window.requestAnimationFrame(frame);
+      }
     }
+
     function setFrom(px, py) {
-      next = { rx: (0.5 - py) * 26, ry: (px - 0.5) * 30, gx: px * 100, gy: py * 100 };
-      tilt.classList.remove('is-idle');
-      tilt.classList.add('is-active');
-      if (!raf) raf = window.requestAnimationFrame(apply);
+      tgt.rx = (0.5 - py) * 26 * amp;
+      tgt.ry = (px - 0.5) * 30 * amp;
+      tgt.gx = px;
+      tgt.gy = py;
+      if (!tilt.classList.contains('is-active')) {
+        tilt.classList.remove('is-idle');
+        tilt.classList.add('is-active');
+      }
+      if (!raf) raf = window.requestAnimationFrame(frame);
     }
+
     function reset() {
+      tgt.rx = 0; tgt.ry = 0; tgt.gx = 0.5; tgt.gy = 0.5;
       tilt.classList.remove('is-active');
-      next = { rx: 0, ry: 0, gx: 50, gy: 50 };
-      apply();
+      if (!raf) raf = window.requestAnimationFrame(frame);
     }
+
     function move(e) {
-      var b = wrap.getBoundingClientRect();
-      setFrom(clamp((e.clientX - b.left) / Math.max(1, b.width), 0, 1), clamp((e.clientY - b.top) / Math.max(1, b.height), 0, 1));
+      if (!rect) rect = wrap.getBoundingClientRect();   // размеры читаем один раз, а не на каждый пиксель
+      setFrom(clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1), clamp((e.clientY - rect.top) / Math.max(1, rect.height), 0, 1));
     }
-    wrap.addEventListener('pointerdown', function (e) { try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* не критично */ } move(e); });
+
+    wrap.addEventListener('pointerdown', function (e) {
+      rect = wrap.getBoundingClientRect();
+      try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* не критично */ }
+      move(e);
+    });
     wrap.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' || e.buttons) move(e); });
+    wrap.addEventListener('pointerenter', function () { rect = wrap.getBoundingClientRect(); });
     wrap.addEventListener('pointerup', reset);
     wrap.addEventListener('pointercancel', reset);
     wrap.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') reset(); });
+    window.addEventListener('resize', function () { rect = null; });
 
     // гироскоп (Android и браузеры без системного запроса разрешения)
+    if (ui.gyro) { window.removeEventListener('deviceorientation', ui.gyro, true); ui.gyro = null; }
     var DOE = window.DeviceOrientationEvent;
     if (DOE && typeof DOE.requestPermission !== 'function' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
       var gyro = function (e) {
@@ -1405,14 +1590,27 @@
       doc.body.removeChild(a);
       if (revoke) window.setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     }
-    if (cardCanvas.toBlob) {
-      cardCanvas.toBlob(function (blob) {
-        if (blob) save(URL.createObjectURL(blob), true);
-        else save(cardCanvas.toDataURL('image/png'), false);
-      }, 'image/png');
-    } else {
-      save(cardCanvas.toDataURL('image/png'), false);
+    function out(cv) {
+      if (cv.toBlob) {
+        cv.toBlob(function (blob) {
+          if (blob) save(URL.createObjectURL(blob), true);
+          else save(cv.toDataURL('image/png'), false);
+        }, 'image/png');
+      } else {
+        save(cv.toDataURL('image/png'), false);
+      }
     }
+    if (cardCanvas.width >= CFG.W) { out(cardCanvas); return; }
+    // на телефоне предпросмотр 720×960; полный файл 1080×1440 дорисовывается один раз по нажатию
+    window.setTimeout(function () {
+      var hi = doc.createElement('canvas');
+      try {
+        drawCard(hi, r, lang(), true, CFG.W);
+        out(hi);
+      } catch (e) {
+        out(cardCanvas);
+      }
+    }, 30);
   }
 
   function restart() {
@@ -1421,6 +1619,7 @@
     state.answers = [];
     state.result = null;
     bg.target = [201, 162, 39];
+    setAccent(null);
     state.step = 0;
     renderStep();
     ui.panel.classList.add('is-in');
@@ -1439,6 +1638,7 @@
     state.step = 0;
     cardCanvas = null;
     bg.target = [201, 162, 39];
+    setAccent(null);
     bg.accent = [201, 162, 39];
     ui.close.setAttribute('aria-label', t('close'));
     ui.overlay.setAttribute('aria-label', t('dialog'));
