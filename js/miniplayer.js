@@ -1,23 +1,24 @@
 /* ==========================================================================
    GILDSPINE — Stay Gold
-   js/miniplayer.js  ·  Мини-плеер «Liquid Water / Liquid Glass»
+   js/miniplayer.js  ·  Стриминг-модуль + Dynamic Island (Black Frosted Liquid Glass)
 
-   Свёрнутая «жидкая» капсула слева внизу («▶ СЛУШАТЬ») плавно раскрывается
-   в стриминг-плеер с вкладками площадок. Только официальные embed-виджеты —
-   прослушивания и роялти засчитываются площадкам. Язык RU / EN берётся из
-   localStorage («gildspine-lang», как в js/i18n.js).
+   Старая плавающая кнопка слева внизу УДАЛЕНА. Теперь:
+     • music.html — широкий модуль из чёрного матового стекла перед списком треков:
+       панель из 7 площадок (кнопки-пилюли), встроенный iframe-плеер и кнопка
+       «СВЕРНУТЬ В ОСТРОВ / MINIMIZE TO ISLAND»;
+     • Dynamic Island — капсула сверху по центру (fixed, top: 12px). На остальных
+       страницах она скрыта, пока вы не запустили плеер на music.html (состояние
+       хранится в sessionStorage). Нажатие на остров раскрывает его вниз в компактное
+       окно с плеером поверх страницы; кнопки капсулы: раскрыть, следующая площадка, закрыть.
+     • один и тот же iframe живёт на странице music.html и при сворачивании в остров
+       не перезагружается — музыка не прерывается.
 
-   Что учтено для телефонов:
-     • вкладки прокручиваются только внутри своей панели (tabsEl.scrollTo) —
-       страница и окно плеера никогда не сдвигаются;
-     • на экранах < 600px раскрытое окно жёстко прижато к низу:
-       left/right/bottom: 12px, width: auto, max-width: calc(100vw - 24px);
-     • лёгкий Liquid Water: blur 8px на мобильных (16px на ПК), без постоянных
-       анимаций box-shadow / filter, will-change: transform, opacity;
-     • при смене площадки старый iframe полностью уничтожается
-       (src = 'about:blank' + удаление из DOM), пауза 100 мс, затем создаётся новый.
+   Только чёрный и золото (rgba(8,8,12,.88) + #c9a227). Язык RU / EN — из localStorage.
+   Подключение (на всех страницах):  <script src="js/miniplayer.js" defer></script>
 
-   Подключение (на любой странице):  <script src="js/miniplayer.js" defer></script>
+   ВАЖНО: при переходе на другую страницу сайта браузер выгружает страницу вместе с
+   плеером — на новой странице остров покажет ту же площадку, а воспроизведение нужно
+   запустить заново (это ограничение многостраничных сайтов).
    ========================================================================== */
 
 (function () {
@@ -34,62 +35,64 @@
      Адрес должен начинаться с https://. Пока embedUrl пустой, вкладка показывает
      аккуратную заглушку «скоро».
      height — высота плеера в пикселях (подберите под свой виджет).
-     openUrl (необязательно) — обычная ссылка на релиз: появится кнопка «Открыть».
      ========================================================================== */
   var STREAMING_EMBEDS = {
     // Яндекс Музыка: пример формата https://music.yandex.ru/iframe/album/ID_АЛЬБОМА
-    yandex: { name: { ru: 'Яндекс Музыка', en: 'Yandex Music' }, embedUrl: '', height: 244, openUrl: '' },
+    yandex: { name: { ru: 'Яндекс Музыка', en: 'Yandex Music' }, embedUrl: '', height: 244 },
 
     // VK Музыка: src из embed-кода плейлиста / альбома (кнопка «Поделиться» → «Встроить»)
-    vk: { name: { ru: 'VK Музыка', en: 'VK Music' }, embedUrl: '', height: 300, openUrl: '' },
+    vk: { name: { ru: 'VK Музыка', en: 'VK Music' }, embedUrl: '', height: 300 },
 
     // Звук (Zvuk): src из embed-кода релиза на zvuk.com
-    zvuk: { name: { ru: 'Звук', en: 'Zvuk' }, embedUrl: '', height: 352, openUrl: '' },
+    zvuk: { name: { ru: 'Звук', en: 'Zvuk' }, embedUrl: '', height: 352 },
 
     // Spotify: пример формата https://open.spotify.com/embed/album/ID_АЛЬБОМА
-    spotify: { name: { ru: 'Spotify', en: 'Spotify' }, embedUrl: '', height: 352, openUrl: '' },
+    spotify: { name: { ru: 'Spotify', en: 'Spotify' }, embedUrl: '', height: 352 },
 
     // Apple Music: пример формата https://embed.music.apple.com/ru/album/НАЗВАНИЕ/ID
     //   (для альбома 450, для одного трека 175)
-    apple: { name: { ru: 'Apple Music', en: 'Apple Music' }, embedUrl: '', height: 300, openUrl: '' },
+    apple: { name: { ru: 'Apple Music', en: 'Apple Music' }, embedUrl: '', height: 300 },
 
     // SoundCloud: пример формата
     //   https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/ВАШ_АККАУНТ/ТРЕК&color=%23c9a227
-    soundcloud: { name: { ru: 'SoundCloud', en: 'SoundCloud' }, embedUrl: '', height: 300, openUrl: '' },
+    soundcloud: { name: { ru: 'SoundCloud', en: 'SoundCloud' }, embedUrl: '', height: 300 },
 
     // Deezer: пример формата https://widget.deezer.com/widget/dark/album/ID_АЛЬБОМА
-    deezer: { name: { ru: 'Deezer', en: 'Deezer' }, embedUrl: '', height: 300, openUrl: '' }
+    deezer: { name: { ru: 'Deezer', en: 'Deezer' }, embedUrl: '', height: 300 }
   };
 
-  var STORAGE = { lang: 'gildspine-lang', tab: 'gildspine-miniplayer-tab' };
-  var SWAP_PAUSE = 100; // мс между уничтожением старого iframe и созданием нового
+  var SWAP_PAUSE = 100;                       // мс между уничтожением старого iframe и созданием нового
+  var STATE_KEY = 'gildspine-island';         // sessionStorage: активная площадка и видимость острова
+  var LANG_KEY = 'gildspine-lang';
 
   var doc = document;
   var html = doc.documentElement;
 
-  /* ------------------------------------------------------------------------
-     ТЕКСТЫ
-     ------------------------------------------------------------------------ */
+  /* ==========================================================================
+     ТЕКСТЫ И УТИЛИТЫ
+     ========================================================================== */
   var T = {
     ru: {
-      capsule: 'СЛУШАТЬ', title: 'СТРИМИНГ // GILDSPINE', open: 'Открыть мини-плеер', minimize: 'Свернуть плеер',
-      tabs: 'Стриминговые площадки', soon: 'Скоро здесь зазвучит GILDSPINE на {name}.',
-      dev: 'Вставьте embed-ссылку в STREAMING_EMBEDS.{id}.embedUrl (js/miniplayer.js).',
-      openIn: 'Открыть в {name} ↗', note: 'Официальные плееры: прослушивания засчитываются площадкам и роялти.',
-      frame: 'Плеер {name}'
+      title: 'СТРИМИНГ', lead: 'Официальные плееры: прослушивания засчитываются площадкам и роялти.',
+      minimize: 'СВЕРНУТЬ В ОСТРОВ', platforms: 'Стриминговые площадки', sub: 'СТРИМИНГ',
+      expand: 'Раскрыть плеер', collapse: 'Свернуть в капсулу', next: 'Следующая площадка', close: 'Закрыть плеер',
+      toPage: 'К ПЛЕЕРУ НА СТРАНИЦЕ', docked: 'Плеер свёрнут в Dynamic Island наверху экрана.', back: 'ВЕРНУТЬ СЮДА',
+      soon: 'Скоро здесь зазвучит GILDSPINE на {name}.', dev: 'Вставьте embed-ссылку в STREAMING_EMBEDS.{id}.embedUrl (js/miniplayer.js).',
+      frame: 'Плеер {name}', island: 'Мини-плеер'
     },
     en: {
-      capsule: 'LISTEN', title: 'STREAMING // GILDSPINE', open: 'Open the mini player', minimize: 'Minimize the player',
-      tabs: 'Streaming platforms', soon: 'GILDSPINE will sound here on {name} soon.',
-      dev: 'Paste the embed URL into STREAMING_EMBEDS.{id}.embedUrl (js/miniplayer.js).',
-      openIn: 'Open in {name} ↗', note: 'Official players: listens count toward the platforms and royalties.',
-      frame: '{name} player'
+      title: 'STREAMING', lead: 'Official players: listens count toward the platforms and royalties.',
+      minimize: 'MINIMIZE TO ISLAND', platforms: 'Streaming platforms', sub: 'STREAMING',
+      expand: 'Expand the player', collapse: 'Collapse to the capsule', next: 'Next platform', close: 'Close the player',
+      toPage: 'TO THE PAGE PLAYER', docked: 'The player is minimized to the Dynamic Island at the top of the screen.', back: 'RETURN HERE',
+      soon: 'GILDSPINE will sound here on {name} soon.', dev: 'Paste the embed URL into STREAMING_EMBEDS.{id}.embedUrl (js/miniplayer.js).',
+      frame: '{name} player', island: 'Mini player'
     }
   };
 
   function lang() {
     try {
-      var s = window.localStorage.getItem(STORAGE.lang);
+      var s = window.localStorage.getItem(LANG_KEY);
       if (s === 'ru' || s === 'en') return s;
     } catch (e) { /* localStorage недоступен */ }
     try {
@@ -107,10 +110,16 @@
     return s.replace('{name}', name || '').replace('{id}', id || '');
   }
 
+  var IDS = Object.keys(STREAMING_EMBEDS);
   function pname(id) { return STREAMING_EMBEDS[id].name[lang()] || STREAMING_EMBEDS[id].name.ru; }
   function reduced() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   function validUrl(u) { return typeof u === 'string' && /^https:\/\//i.test(u.trim()) ? u.trim() : ''; }
   function isDev() { return location.protocol === 'file:' || /^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname); }
+
+  function pageKey() {
+    var file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    return file.replace(/\.html?$/, '') || 'index';
+  }
 
   function el(tag, cls, text) {
     var n = doc.createElement(tag);
@@ -119,327 +128,319 @@
     return n;
   }
 
-  /* ------------------------------------------------------------------------
-     СТИЛИ: Liquid Glass (ПК — полный эффект, телефоны — облегчённый)
-     ------------------------------------------------------------------------ */
+  var IS_MUSIC = pageKey() === 'music';
+
+  /* ==========================================================================
+     СОСТОЯНИЕ (sessionStorage)
+     ========================================================================== */
+  var st = { a: false, p: '' };   // a — плеер запускали / остров активен; p — id площадки
+
+  function loadState() {
+    try {
+      var raw = window.sessionStorage.getItem(STATE_KEY);
+      if (raw) {
+        var v = JSON.parse(raw);
+        st.a = !!v.a;
+        st.p = STREAMING_EMBEDS[v.p] ? v.p : '';
+      }
+    } catch (e) { /* без сохранения */ }
+    if (!st.p) {
+      st.p = IDS.filter(function (id) { return validUrl(STREAMING_EMBEDS[id].embedUrl); })[0] || IDS[0];
+    }
+  }
+
+  function saveState() {
+    try { window.sessionStorage.setItem(STATE_KEY, JSON.stringify(st)); } catch (e) { /* без сохранения */ }
+  }
+
+  /* ==========================================================================
+     СТИЛИ: только чёрный и золото
+     ========================================================================== */
   var CSS = [
-    '@property --lq-a{syntax:"<angle>";inherits:false;initial-value:0deg}',
-    '.lq{--lq-blur:16px;--lq-sat:165%;position:fixed;left:max(1rem,env(safe-area-inset-left,0px));bottom:max(1rem,env(safe-area-inset-bottom,0px));z-index:9000;',
-    "max-width:100vw;font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e9e6df}",
-    '.lq *{box-sizing:border-box}',
+    ".mp-module,.mp-island,.mp-stage{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e9e4d2}",
+    '.mp-module *,.mp-island *{box-sizing:border-box}',
 
-    /* общее стекло: размытие, насыщенность, золотой контур */
-    '.lq__glass{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;',
-    'background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 42%,rgba(201,162,39,.08)),rgba(10,10,15,.5);',
-    '-webkit-backdrop-filter:blur(var(--lq-blur)) saturate(var(--lq-sat));backdrop-filter:blur(var(--lq-blur)) saturate(var(--lq-sat));',
-    'box-shadow:0 22px 60px rgba(0,0,0,.6),0 6px 18px rgba(0,0,0,.4),0 0 0 1px rgba(201,162,39,.16),',
-    'inset 0 1px 0 rgba(255,255,255,.28),inset 0 -26px 46px rgba(123,44,191,.1)}',
-    /* анимированный градиентный контур */
-    '.lq__glass::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:1.5px;pointer-events:none;',
-    'background:conic-gradient(from var(--lq-a),rgba(201,162,39,0),#c9a227 12%,rgba(255,236,170,.9) 18%,rgba(201,162,39,0) 34%,',
-    'rgba(123,44,191,.6) 58%,rgba(139,0,0,.55) 70%,rgba(201,162,39,0) 84%);',
-    '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;',
-    'mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:lq-spin 7s linear infinite}',
-    /* водяные переливы внутри (анимируется только transform) */
-    '.lq__glass::after{content:"";position:absolute;inset:-30%;z-index:0;pointer-events:none;will-change:transform;',
-    'background:radial-gradient(48% 42% at 18% 12%,rgba(255,255,255,.2),transparent 62%),',
-    'radial-gradient(44% 50% at 88% 92%,rgba(201,162,39,.2),transparent 62%),radial-gradient(40% 40% at 60% 40%,rgba(123,44,191,.14),transparent 65%);',
-    'animation:lq-drift 11s ease-in-out infinite alternate}',
-    '.lq__glass>*{position:relative;z-index:1}',
-    '@keyframes lq-spin{to{--lq-a:360deg}}',
-    '@keyframes lq-drift{0%{transform:translate3d(-4%,-2%,0) scale(1)}100%{transform:translate3d(5%,-3%,0) scale(1.06)}}',
-    '@keyframes lq-float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-4px,0)}}',
-    '@keyframes lq-morph{0%,100%{border-radius:999px}50%{border-radius:48% 52% 55% 45%/60% 45% 55% 40%}}',
-    '@keyframes lq-ring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.7);opacity:0}}',
-    '@keyframes lq-load{0%,100%{opacity:.25}50%{opacity:.7}}',
-    '@keyframes lq-eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}',
+    /* общие кнопки-пилюли */
+    '.mp-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem}',
+    '.mp-pill{min-height:36px;padding:0 .9rem;font:inherit;font-size:.7rem;font-weight:700;letter-spacing:.06em;white-space:nowrap;color:#e6c457;cursor:pointer;',
+    'background:rgba(8,8,12,.92);border:1px solid rgba(201,162,39,.5);border-radius:999px;transition:background .25s,color .25s,border-color .25s;-webkit-tap-highlight-color:transparent}',
+    '.mp-pill:hover{border-color:#e6c457;color:#fff0b8}',
+    '.mp-pill[aria-selected="true"]{color:#0a0a0f;border-color:#fff0b8;background:linear-gradient(135deg,#fff0b8,#e6c457 50%,#c9a227)}',
+    '.mp-pill:focus-visible,.mp-btn:focus-visible,.mp-cap__main:focus-visible,.mp-ib:focus-visible{outline:2px solid #e6c457;outline-offset:3px}',
+    '@media (pointer:coarse){.mp-pill{min-height:42px}}',
 
-    /* капсула */
-    '.lq__capsule{display:inline-flex;align-items:center;gap:.65rem;height:50px;padding:0 1.15rem 0 .5rem;border-radius:999px;cursor:pointer;',
-    'font:inherit;font-size:.74rem;font-weight:600;letter-spacing:.14em;color:#f1e6bb;border:0;will-change:transform,opacity;',
-    'transition:transform .45s cubic-bezier(.34,1.56,.64,1),opacity .35s,visibility 0s;animation:lq-float 5s ease-in-out infinite;-webkit-tap-highlight-color:transparent}',
-    '.lq__capsule:hover{transform:scale(1.06);animation:lq-float 5s ease-in-out infinite,lq-morph 2.4s ease-in-out infinite}',
-    '.lq__capsule:active{transform:scale(.96)}',
-    '.lq__capsule:focus-visible,.lq__min:focus-visible,.lq__tab:focus-visible,.lq__open:focus-visible{outline:2px solid #e6c457;outline-offset:3px}',
-    '.lq__play{position:relative;display:grid;place-items:center;width:38px;height:38px;flex:0 0 auto;border-radius:50%;color:#0a0a0f;font-size:.85rem;padding-left:2px;',
-    'background:radial-gradient(circle at 30% 25%,#fff3c4,#e6c457 40%,#c9a227 70%,#8a6d12);box-shadow:0 0 14px rgba(201,162,39,.55),inset 0 1px 1px rgba(255,255,255,.7)}',
-    '.lq__play::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(230,196,87,.8);opacity:0;pointer-events:none}',
-    '.lq.is-live .lq__play::after{animation:lq-ring 1.8s ease-out infinite}',
-    '.lq__eq{display:none;align-items:flex-end;gap:2px;height:12px}',
-    '.lq.is-live .lq__eq{display:inline-flex}',
-    '.lq__eq i{display:block;width:2px;height:12px;background:#e6c457;border-radius:1px;transform-origin:50% 100%;animation:lq-eq .8s ease-in-out infinite alternate}',
-    '.lq__eq i:nth-child(2){animation-delay:-.25s}.lq__eq i:nth-child(3){animation-delay:-.5s}',
-    '.lq.is-open .lq__capsule{opacity:0;visibility:hidden;transform:scale(.6);pointer-events:none;transition:transform .3s,opacity .25s,visibility 0s .3s}',
+    /* модуль на music.html */
+    '.mp-module{position:relative;width:calc(100% - 2rem);max-width:1100px;margin:1.6rem auto 2rem;padding:clamp(1rem,3vw,1.6rem);border-radius:24px;',
+    'background:rgba(8,8,12,.88);border:1px solid rgba(201,162,39,.55);box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 40px rgba(201,162,39,.04)}',
+    '.mp-module__head{display:flex;flex-direction:column;align-items:center;gap:.4rem;margin-bottom:1rem;text-align:center}',
+    '.mp-module__title{margin:0;font-size:.82rem;font-weight:800;letter-spacing:.3em;color:#e6c457;text-shadow:0 0 14px rgba(201,162,39,.4)}',
+    '.mp-module__lead{margin:0;font-size:.68rem;line-height:1.6;letter-spacing:.04em;color:#8d8670}',
+    '.mp-slot{position:relative;width:100%;margin:1rem 0;border-radius:14px;background:rgba(0,0,0,.35)}',
+    '.mp-docknote{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:.8rem;padding:1rem;text-align:center;font-size:.76rem;line-height:1.6;color:#8d8670;',
+    'border:1px dashed rgba(201,162,39,.4);border-radius:14px}',
+    '.mp-module.is-docked .mp-docknote{display:flex}',
+    '.mp-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.8rem}',
+    '.mp-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:46px;padding:0 1.4rem;font:inherit;font-size:.74rem;font-weight:800;letter-spacing:.14em;color:#e6c457;cursor:pointer;',
+    'background:rgba(8,8,12,.92);border:1px solid #c9a227;border-radius:999px;transition:background .25s,color .25s,box-shadow .3s}',
+    '.mp-btn:hover{color:#0a0a0f;background:linear-gradient(135deg,#fff0b8,#e6c457 50%,#c9a227);box-shadow:0 0 20px rgba(201,162,39,.45)}',
+    '.mp-btn[hidden]{display:none}',
 
-    /* панель: на ПК раскрывается из угла капсулы */
-    '.lq__panel{position:absolute;left:0;bottom:0;width:min(400px,calc(100vw - 2rem));max-width:calc(100vw - 2rem);max-height:calc(100vh - 2.5rem);',
-    'display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;will-change:transform,opacity;',
-    'transform-origin:0 100%;transform:scale(.28,.12);opacity:0;visibility:hidden;border-radius:999px;',
-    'transition:transform .55s cubic-bezier(.22,1.1,.36,1),opacity .3s ease,border-radius .55s ease,visibility 0s .55s}',
-    '.lq.is-open .lq__panel{transform:none;opacity:1;visibility:visible;border-radius:24px;',
-    'transition:transform .55s cubic-bezier(.22,1.1,.36,1),opacity .3s ease .05s,border-radius .55s ease,visibility 0s}',
-    '.lq__head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.8rem .85rem .4rem 1.1rem}',
-    '.lq__title{display:flex;align-items:center;gap:.55rem;min-width:0;margin:0;font-size:.66rem;font-weight:600;letter-spacing:.16em;color:#e6c457;text-shadow:0 0 10px rgba(201,162,39,.5)}',
-    '.lq__title::before{content:"";flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:#c9a227;box-shadow:0 0 10px #c9a227}',
-    '.lq__min{display:grid;place-items:center;width:34px;height:34px;flex:0 0 auto;padding:0;font:inherit;font-size:1.1rem;line-height:1;color:#e6c457;cursor:pointer;',
-    'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:50%;transition:background .25s}',
-    '.lq__min:hover{background:rgba(201,162,39,.2)}',
+    /* сцена: один iframe, который следует за «слотом» (модуль или остров) и не перезагружается */
+    '.mp-stage{position:fixed;left:0;top:0;width:300px;height:200px;z-index:30;overflow:hidden;border-radius:14px;background:#000;border:1px solid rgba(201,162,39,.4);',
+    'opacity:0;pointer-events:none;transform:translate3d(-200vw,0,0);will-change:transform;transition:opacity .25s ease}',
+    '.mp-stage.is-on{opacity:1;pointer-events:auto}',
+    '.mp-stage.is-top{z-index:100045}',
+    '.mp-stage.is-loading::after{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(201,162,39,.12);animation:mp-load 1.2s ease-in-out infinite}',
+    '.mp-frame{display:block;width:100%;height:100%;max-width:100%;border:0;background:transparent}',
+    '.mp-soon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem;height:100%;padding:1rem;text-align:center;background:radial-gradient(70% 60% at 50% 0%,rgba(201,162,39,.12),transparent 70%),#050507}',
+    '.mp-soon b{font-size:.95rem;letter-spacing:.14em;text-transform:uppercase;color:#e6c457}',
+    '.mp-soon p{margin:0;max-width:30ch;font-size:.74rem;line-height:1.6;color:#8d8670}',
+    '.mp-soon code{font-size:.64rem;color:#6e6650;overflow-wrap:anywhere}',
+    '.mp-ring{width:48px;height:48px;border-radius:50%;border:1px solid rgba(201,162,39,.6);box-shadow:0 0 16px rgba(201,162,39,.3),inset 0 0 12px rgba(201,162,39,.2)}',
 
-    /* прокручиваемая панель вкладок (прокручивается только она сама) */
-    '.lq__tabs{position:relative;display:flex;gap:.45rem;width:100%;min-width:0;padding:.35rem 1.1rem .75rem;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;',
-    'scrollbar-width:none;cursor:grab;-webkit-overflow-scrolling:touch;',
-    '-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 22px),transparent)}',
-    '.lq__tabs::-webkit-scrollbar{display:none}',
-    '.lq__tabs.is-drag{cursor:grabbing}',
-    '.lq__tab{flex:0 0 auto;min-height:36px;padding:0 .95rem;font:inherit;font-size:.7rem;font-weight:500;letter-spacing:.05em;white-space:nowrap;',
-    'color:#bdb8a3;cursor:pointer;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:999px;',
-    'transition:color .25s,background .3s,border-color .3s}',
-    '.lq__tab:hover{color:#fff;border-color:rgba(201,162,39,.55)}',
-    '.lq__tab[aria-selected="true"]{color:#0a0a0f;font-weight:700;border-color:rgba(255,236,170,.8);',
-    'background:linear-gradient(135deg,#fff0b8,#e6c457 45%,#c9a227);box-shadow:0 0 14px rgba(201,162,39,.45),inset 0 1px 0 rgba(255,255,255,.7)}',
+    /* Dynamic Island */
+    '.mp-island{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;z-index:100040;width:min(340px,calc(100vw - 24px));max-width:calc(100vw - 24px);overflow:hidden;',
+    'border-radius:26px;background:rgba(8,8,12,.88);border:1px solid rgba(201,162,39,.55);box-shadow:0 14px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);',
+    'transform:translate(-50%,-170%);opacity:0;visibility:hidden;will-change:transform;',
+    'transition:transform .5s cubic-bezier(.22,1.1,.36,1),opacity .3s ease,width .45s cubic-bezier(.22,1,.36,1),visibility 0s .5s}',
+    '.mp-island.is-show{transform:translate(-50%,0);opacity:1;visibility:visible;transition-delay:0s}',
+    '.mp-island.is-open{width:min(440px,calc(100vw - 24px))}',
+    '@media (max-width:600px){.mp-island.is-open{width:calc(100vw - 24px)}}',
+    '@media (hover:hover) and (min-width:768px){.mp-island,.mp-module{-webkit-backdrop-filter:blur(12px) saturate(120%);backdrop-filter:blur(12px) saturate(120%)}}',
 
-    /* сцена с iframe */
-    '.lq__stage{position:relative;width:calc(100% - 1.7rem);margin:0 .85rem;overflow:hidden;border-radius:18px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);',
-    'contain:layout paint;transition:height .4s cubic-bezier(.22,1,.36,1),opacity .18s ease}',
-    '.lq__stage.is-swap{opacity:.35}',
-    '.lq__stage.is-loading::after{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(201,162,39,.16);animation:lq-load 1.2s ease-in-out infinite}',
-    '.lq__frame{display:block;width:100%;height:100%;max-width:100%;border:0;background:transparent}',
-    '.lq__soon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem;height:100%;padding:1.2rem;text-align:center;',
-    'background:radial-gradient(70% 60% at 50% 0%,rgba(123,44,191,.22),transparent 70%),radial-gradient(60% 60% at 90% 100%,rgba(139,0,0,.22),transparent 70%)}',
-    '.lq__soon b{font-size:.95rem;letter-spacing:.14em;text-transform:uppercase;color:#e6c457;text-shadow:0 0 14px rgba(201,162,39,.5)}',
-    '.lq__soon p{margin:0;max-width:30ch;font-size:.76rem;line-height:1.6;color:#bdb8a3}',
-    '.lq__soon code{font-size:.66rem;color:#8d8670;overflow-wrap:anywhere}',
-    '.lq__ring{width:52px;height:52px;border-radius:50%;border:1px solid rgba(201,162,39,.6);box-shadow:0 0 18px rgba(201,162,39,.3),inset 0 0 14px rgba(201,162,39,.2)}',
+    '.mp-cap{display:flex;align-items:center;gap:.4rem;min-height:48px;padding:.35rem .4rem .35rem .45rem}',
+    '.mp-cap__main{display:flex;align-items:center;gap:.7rem;flex:1 1 auto;min-width:0;padding:.2rem .4rem;font:inherit;text-align:left;color:inherit;cursor:pointer;background:none;border:0;border-radius:999px}',
+    '.mp-cap__txt{display:flex;flex-direction:column;min-width:0}',
+    '.mp-cap__name{font-size:.76rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#f1e6bb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.mp-cap__sub{font-size:.58rem;font-weight:600;letter-spacing:.24em;color:#8d8670}',
+    '.mp-eq{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:0 0 auto}',
+    '.mp-eq i{display:block;width:3px;height:100%;background:#c9a227;border-radius:2px;transform-origin:50% 100%;transform:scaleY(.35)}',
+    '.mp-island.is-live .mp-eq i,.mp-module.is-live .mp-eq i{animation:mp-eq .9s ease-in-out infinite alternate}',
+    '.mp-eq i:nth-child(2){animation-delay:-.3s}.mp-eq i:nth-child(3){animation-delay:-.6s}',
+    '.mp-cap__act{display:flex;align-items:center;gap:.3rem;flex:0 0 auto}',
+    '.mp-ib{display:grid;place-items:center;width:34px;height:34px;padding:0;font:inherit;font-size:.9rem;line-height:1;color:#e6c457;cursor:pointer;background:rgba(255,255,255,.04);',
+    'border:1px solid rgba(201,162,39,.45);border-radius:50%;transition:background .25s,color .25s,border-color .25s}',
+    '.mp-ib:hover{color:#0a0a0f;background:#c9a227;border-color:#fff0b8}',
+    '@media (pointer:coarse){.mp-ib{width:38px;height:38px}}',
 
-    /* подвал */
-    '.lq__foot{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.7rem 1.1rem .9rem}',
-    '.lq__note{margin:0;min-width:0;font-size:.62rem;line-height:1.5;color:#8d8670}',
-    '.lq__open{flex:0 0 auto;padding:.4rem .75rem;font-size:.66rem;color:#e6c457;text-decoration:none;border:1px solid rgba(201,162,39,.45);border-radius:999px}',
-    '.lq__open:hover{background:rgba(201,162,39,.18);color:#fff}',
-    '.lq__open[hidden]{display:none}',
+    '.mp-pw{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.22,1,.36,1)}',
+    '.mp-island.is-open .mp-pw{grid-template-rows:1fr}',
+    '.mp-pi{min-height:0;overflow:hidden}',
+    '.mp-pbody{display:flex;flex-direction:column;gap:.7rem;padding:.2rem .7rem .8rem}',
+    '.mp-islot{position:relative;width:100%;border-radius:14px;background:rgba(0,0,0,.4)}',
+    '.mp-prow{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}',
+    '.mp-prow .mp-btn{min-height:40px;padding:0 1rem;font-size:.68rem}',
 
-    /* ТЕЛЕФОНЫ: облегчённое стекло, только transform / opacity, без постоянных анимаций */
-    '@media (max-width:599px),(pointer:coarse){',
-    '.lq{--lq-blur:8px;--lq-sat:130%}',
-    '.lq__glass{box-shadow:0 10px 28px rgba(0,0,0,.5),0 0 0 1px rgba(201,162,39,.18),inset 0 1px 0 rgba(255,255,255,.2)}',
-    '.lq__glass::before{animation:none;background:conic-gradient(from 30deg,rgba(201,162,39,0),#c9a227 14%,rgba(255,236,170,.9) 22%,rgba(201,162,39,0) 38%,rgba(123,44,191,.55) 62%,rgba(139,0,0,.5) 74%,rgba(201,162,39,0) 88%)}',
-    '.lq__glass::after{animation:none}',
-    '.lq__capsule{animation:none;transition:transform .3s ease,opacity .25s,visibility 0s}',
-    '.lq__capsule:hover{animation:none;transform:none}',
-    '.lq__tab{min-height:44px}.lq__min{width:40px;height:40px}',
-    '.lq__tabs{-webkit-mask-image:none;mask-image:none}',
-    '.lq__panel{border-radius:24px;transition:transform .4s cubic-bezier(.22,1,.36,1),opacity .25s ease,visibility 0s .4s}',
-    '.lq.is-open .lq__panel{transition:transform .4s cubic-bezier(.22,1,.36,1),opacity .25s ease,visibility 0s}',
-    '}',
-
-    /* ТЕЛЕФОНЫ < 600px: окно строго внизу по центру, никогда не вылезает за экран */
-    '@media (max-width:599px){',
-    '.lq__panel{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));',
-    'width:auto;max-width:calc(100vw - 24px);box-sizing:border-box;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);',
-    'transform-origin:50% 100%;transform:translate3d(0,24px,0) scale(.96)}',
-    '.lq.is-open .lq__panel{transform:none}',
-    '}',
-
-    '@media (prefers-reduced-motion:reduce){.lq *,.lq *::before,.lq *::after{animation:none!important;transition-duration:.01ms!important}}',
-    '@media print{.lq{display:none!important}}'
+    '@keyframes mp-eq{from{transform:scaleY(.3)}to{transform:scaleY(1)}}',
+    '@keyframes mp-load{0%,100%{opacity:.2}50%{opacity:.7}}',
+    '@media (prefers-reduced-motion:reduce){.mp-island,.mp-pw,.mp-stage,.mp-pill,.mp-btn{transition-duration:.01ms!important}.mp-eq i,.mp-stage::after{animation:none!important}}',
+    '@media print{.mp-island,.mp-stage,.mp-module{display:none!important}}'
   ].join('');
 
-  /* ------------------------------------------------------------------------
-     РАЗМЕТКА
-     ------------------------------------------------------------------------ */
-  var IDS = Object.keys(STREAMING_EMBEDS);
-  var root, capsule, capLabel, panel, titleEl, minBtn, tabsEl, stage, noteEl, openLink;
-  var tabBtns = {};
-  var active = null;
-  var isOpen = false;
+  /* ==========================================================================
+     ЭЛЕМЕНТЫ
+     ========================================================================== */
+  var ui = {};
+  var stage = null;
+  var frame = null;
+  var mode = 'none';          // none | module | island-min | island-open
+  var userMin = false;        // пользователь сам свернул плеер в остров
+  var inView = true;          // модуль на странице виден
+  var live = false;           // с плеером взаимодействовали — индикатор «играет»
   var token = 0;
   var swapTimer = 0;
-  var firstOpen = true;
+  var holdTimer = 0;
+  var hold = false;
+  var framePlatform = '';
+  var placeRaf = 0;
+  var burstRaf = 0;
+  var burstUntil = 0;
+  var tabSets = [];           // все панели пилюль (в модуле и в острове)
 
-  function build() {
-    var style = doc.createElement('style');
-    style.id = 'lq-style';
-    style.textContent = CSS;
-    (doc.head || html).appendChild(style);
+  function makeTabs() {
+    var wrap = el('div', 'mp-pills');
+    wrap.setAttribute('role', 'tablist');
+    var btns = {};
+    IDS.forEach(function (id) {
+      var b = el('button', 'mp-pill');
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', 'false');
+      b.addEventListener('click', function () { select(id); });
+      wrap.appendChild(b);
+      btns[id] = b;
+    });
+    wrap.addEventListener('keydown', function (e) {
+      var i = IDS.indexOf(st.p);
+      if (e.key === 'ArrowRight') i = (i + 1) % IDS.length;
+      else if (e.key === 'ArrowLeft') i = (i + IDS.length - 1) % IDS.length;
+      else return;
+      e.preventDefault();
+      select(IDS[i]);
+      var b = tabSets.reduce(function (acc, s) { return s.wrap.contains(doc.activeElement) ? s.btns[IDS[i]] : acc; }, null);
+      if (b) b.focus({ preventScroll: true });
+    });
+    var set = { wrap: wrap, btns: btns };
+    tabSets.push(set);
+    return set;
+  }
 
-    root = el('div', 'lq');
+  function buildStage() {
+    stage = el('div', 'mp-stage');
+    doc.body.appendChild(stage);
+  }
 
-    // свёрнутая «жидкая» капсула
-    capsule = el('button', 'lq__glass lq__capsule');
-    capsule.type = 'button';
-    capsule.setAttribute('aria-expanded', 'false');
-    capsule.setAttribute('aria-controls', 'lq-panel');
-    var play = el('span', 'lq__play', '▶');
-    play.setAttribute('aria-hidden', 'true');
-    capLabel = el('span', 'lq__label');
-    var eq = el('span', 'lq__eq');
+  function buildModule() {
+    var section = el('section', 'mp-module');
+    section.id = 'streaming';
+    var head = el('div', 'mp-module__head');
+    var row = el('div', 'mp-cap__main');
+    row.style.cursor = 'default';
+    var eq = el('span', 'mp-eq');
     eq.setAttribute('aria-hidden', 'true');
     for (var i = 0; i < 3; i++) eq.appendChild(doc.createElement('i'));
-    capsule.appendChild(play);
-    capsule.appendChild(capLabel);
-    capsule.appendChild(eq);
-    capsule.addEventListener('click', open);
+    ui.mTitle = el('h2', 'mp-module__title');
+    row.appendChild(eq);
+    row.appendChild(ui.mTitle);
+    ui.mLead = el('p', 'mp-module__lead');
+    head.appendChild(row);
+    head.appendChild(ui.mLead);
 
-    // раскрытый плеер
-    panel = el('div', 'lq__glass lq__panel');
-    panel.id = 'lq-panel';
-    panel.setAttribute('role', 'region');
+    ui.mTabs = makeTabs();
+    ui.mSlot = el('div', 'mp-slot');
+    ui.docknote = el('div', 'mp-docknote');
+    ui.docknoteT = el('span');
+    ui.docknoteB = el('button', 'mp-btn');
+    ui.docknoteB.type = 'button';
+    ui.docknoteB.addEventListener('click', toModule);
+    ui.docknote.appendChild(ui.docknoteT);
+    ui.docknote.appendChild(ui.docknoteB);
+    ui.mSlot.appendChild(ui.docknote);
 
-    var head = el('div', 'lq__head');
-    titleEl = el('h2', 'lq__title');
-    minBtn = el('button', 'lq__min', '–');
-    minBtn.type = 'button';
-    minBtn.addEventListener('click', close);
-    head.appendChild(titleEl);
-    head.appendChild(minBtn);
+    var foot = el('div', 'mp-foot');
+    ui.minBtn = el('button', 'mp-btn');
+    ui.minBtn.type = 'button';
+    ui.minBtn.addEventListener('click', minimize);
+    foot.appendChild(ui.minBtn);
 
-    tabsEl = el('div', 'lq__tabs');
-    tabsEl.setAttribute('role', 'tablist');
-    IDS.forEach(function (id) {
-      var b = el('button', 'lq__tab');
-      b.type = 'button';
-      b.id = 'lq-tab-' + id;
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-controls', 'lq-stage');
-      b.setAttribute('aria-selected', 'false');
-      b.tabIndex = -1;
-      b.addEventListener('click', function () { if (!dragged) select(id, true); });
-      tabsEl.appendChild(b);
-      tabBtns[id] = b;
+    section.appendChild(head);
+    section.appendChild(ui.mTabs.wrap);
+    section.appendChild(ui.mSlot);
+    section.appendChild(foot);
+    ui.module = section;
+
+    // перед списком треков (или после шапки страницы)
+    var list = null;
+    ['#track-list', '#tracks', '.track-list', '.tracks-list', '.tracks', '#music-list', '.music-list', '#tracks-grid', '.tracks-grid'].forEach(function (s) {
+      if (!list) list = doc.querySelector(s);
     });
-    tabsEl.addEventListener('keydown', onTabKey);
-    enableTabScroll();
-
-    stage = el('div', 'lq__stage');
-    stage.id = 'lq-stage';
-    stage.setAttribute('role', 'tabpanel');
-
-    var foot = el('div', 'lq__foot');
-    noteEl = el('p', 'lq__note');
-    openLink = el('a', 'lq__open');
-    openLink.target = '_blank';
-    openLink.rel = 'noopener noreferrer';
-    openLink.hidden = true;
-    foot.appendChild(noteEl);
-    foot.appendChild(openLink);
-
-    panel.appendChild(head);
-    panel.appendChild(tabsEl);
-    panel.appendChild(stage);
-    panel.appendChild(foot);
-    root.appendChild(capsule);
-    root.appendChild(panel);
-    doc.body.appendChild(root);
-
-    labels();
-    var saved = null;
-    try { saved = window.localStorage.getItem(STORAGE.tab); } catch (e) { /* без сохранения */ }
-    if (!STREAMING_EMBEDS[saved]) {
-      saved = IDS.filter(function (id) { return validUrl(STREAMING_EMBEDS[id].embedUrl); })[0] || IDS[0];
+    if (list && list.parentNode) {
+      list.parentNode.insertBefore(section, list);
+    } else {
+      var host = doc.querySelector('.page-hero, .music-hero, .hero, main > section:first-of-type');
+      var anchor = host && host.closest ? (host.closest('section') || host) : host;
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(section, anchor.nextSibling);
+      else (doc.querySelector('main') || doc.body).insertBefore(section, (doc.querySelector('main') || doc.body).firstChild);
     }
-    active = saved;
-    markTabs();
-    stage.style.height = (STREAMING_EMBEDS[active].height || 300) + 'px';
   }
 
+  function buildIsland() {
+    ui.island = el('div', 'mp-island');
+    ui.island.setAttribute('role', 'region');
+
+    var cap = el('div', 'mp-cap');
+    ui.capMain = el('button', 'mp-cap__main');
+    ui.capMain.type = 'button';
+    var eq = el('span', 'mp-eq');
+    eq.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < 3; i++) eq.appendChild(doc.createElement('i'));
+    var txt = el('span', 'mp-cap__txt');
+    ui.capName = el('span', 'mp-cap__name');
+    ui.capSub = el('span', 'mp-cap__sub');
+    txt.appendChild(ui.capName);
+    txt.appendChild(ui.capSub);
+    ui.capMain.appendChild(eq);
+    ui.capMain.appendChild(txt);
+    ui.capMain.addEventListener('click', toggleOpen);
+
+    var act = el('div', 'mp-cap__act');
+    ui.bNext = el('button', 'mp-ib', '⇄');
+    ui.bExp = el('button', 'mp-ib', '⌄');
+    ui.bClose = el('button', 'mp-ib', '×');
+    [ui.bNext, ui.bExp, ui.bClose].forEach(function (b) { b.type = 'button'; act.appendChild(b); });
+    ui.bNext.addEventListener('click', nextPlatform);
+    ui.bExp.addEventListener('click', toggleOpen);
+    ui.bClose.addEventListener('click', closeIsland);
+    cap.appendChild(ui.capMain);
+    cap.appendChild(act);
+
+    var pw = el('div', 'mp-pw');
+    var pi = el('div', 'mp-pi');
+    var body = el('div', 'mp-pbody');
+    ui.iTabs = makeTabs();
+    ui.iSlot = el('div', 'mp-islot');
+    var prow = el('div', 'mp-prow');
+    ui.bCollapse = el('button', 'mp-btn', '⌃');
+    ui.bCollapse.type = 'button';
+    ui.bCollapse.addEventListener('click', function () { setMode('island-min'); });
+    ui.bPage = el('button', 'mp-btn');
+    ui.bPage.type = 'button';
+    ui.bPage.hidden = !IS_MUSIC;
+    ui.bPage.addEventListener('click', toModule);
+    prow.appendChild(ui.bCollapse);
+    prow.appendChild(ui.bPage);
+    body.appendChild(ui.iTabs.wrap);
+    body.appendChild(ui.iSlot);
+    body.appendChild(prow);
+    pi.appendChild(body);
+    pw.appendChild(pi);
+
+    ui.island.appendChild(cap);
+    ui.island.appendChild(pw);
+    doc.body.appendChild(ui.island);
+  }
+
+  /* ==========================================================================
+     ПОДПИСИ
+     ========================================================================== */
   function labels() {
-    capLabel.textContent = t('capsule');
-    capsule.setAttribute('aria-label', t('open'));
-    titleEl.textContent = t('title');
-    panel.setAttribute('aria-label', t('title'));
-    minBtn.setAttribute('aria-label', t('minimize'));
-    tabsEl.setAttribute('aria-label', t('tabs'));
-    noteEl.textContent = t('note');
-    IDS.forEach(function (id) { tabBtns[id].textContent = pname(id); });
-    refreshFooter();
-    var soon = stage && stage.firstChild;
-    if (soon && soon.className === 'lq__soon') {      // заглушка перерисовывается на новом языке
-      stage.textContent = '';
-      stage.appendChild(placeholder(active));
+    tabSets.forEach(function (s) {
+      s.wrap.setAttribute('aria-label', t('platforms'));
+      IDS.forEach(function (id) {
+        s.btns[id].textContent = pname(id);
+        s.btns[id].setAttribute('aria-selected', id === st.p ? 'true' : 'false');
+        s.btns[id].tabIndex = id === st.p ? 0 : -1;
+      });
+    });
+    if (ui.module) {
+      ui.mTitle.textContent = t('title');
+      ui.mLead.textContent = t('lead');
+      ui.minBtn.textContent = lang() === 'en' ? '⌃  MINIMIZE TO ISLAND' : '⌃  СВЕРНУТЬ В ОСТРОВ';
+      ui.docknoteT.textContent = t('docked');
+      ui.docknoteB.textContent = t('back');
     }
+    ui.island.setAttribute('aria-label', t('island'));
+    ui.capName.textContent = pname(st.p);
+    ui.capSub.textContent = t('sub');
+    ui.bNext.setAttribute('aria-label', t('next'));
+    ui.bNext.title = t('next');
+    ui.bClose.setAttribute('aria-label', t('close'));
+    ui.bClose.title = t('close');
+    var open = mode === 'island-open';
+    ui.bExp.setAttribute('aria-label', open ? t('collapse') : t('expand'));
+    ui.bExp.title = open ? t('collapse') : t('expand');
+    ui.bExp.textContent = open ? '⌃' : '⌄';
+    ui.capMain.setAttribute('aria-expanded', open ? 'true' : 'false');
+    ui.bCollapse.textContent = '⌃  ' + t('collapse');
+    ui.bPage.textContent = t('toPage');
   }
 
-  function markTabs() {
-    IDS.forEach(function (id) {
-      var on = id === active;
-      tabBtns[id].setAttribute('aria-selected', on ? 'true' : 'false');
-      tabBtns[id].tabIndex = on ? 0 : -1;
-    });
-  }
-
-  function refreshFooter() {
-    var cfg = STREAMING_EMBEDS[active];
-    var u = validUrl(cfg && cfg.openUrl);
-    openLink.hidden = !u;
-    if (u) {
-      openLink.href = u;
-      openLink.textContent = t('openIn', pname(active));
-    }
-  }
-
-  /* ------------------------------------------------------------------------
-     ПРОКРУТКА ВКЛАДОК: только внутри панели вкладок (страница не двигается)
-     ------------------------------------------------------------------------ */
-  function centerTab(id) {
-    var b = tabBtns[id];
-    if (!b || !tabsEl) return;
-    var left = b.offsetLeft - (tabsEl.clientWidth - b.offsetWidth) / 2;
-    left = Math.max(0, Math.min(left, tabsEl.scrollWidth - tabsEl.clientWidth));
-    if (typeof tabsEl.scrollTo === 'function') {
-      try { tabsEl.scrollTo({ left: left, behavior: reduced() ? 'auto' : 'smooth' }); return; } catch (e) { /* ниже */ }
-    }
-    tabsEl.scrollLeft = left;
-  }
-
-  var dragged = false;
-  function enableTabScroll() {
-    var down = false;
-    var startX = 0;
-    var startLeft = 0;
-    tabsEl.addEventListener('wheel', function (e) {
-      if (tabsEl.scrollWidth <= tabsEl.clientWidth || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
-      e.preventDefault();
-      tabsEl.scrollLeft += e.deltaY;
-    }, { passive: false });
-    tabsEl.addEventListener('pointerdown', function (e) {
-      if (e.pointerType !== 'mouse') return;
-      down = true;
-      dragged = false;
-      startX = e.clientX;
-      startLeft = tabsEl.scrollLeft;
-    });
-    window.addEventListener('pointermove', function (e) {
-      if (!down) return;
-      var dx = e.clientX - startX;
-      if (Math.abs(dx) > 5) { dragged = true; tabsEl.classList.add('is-drag'); }
-      if (dragged) tabsEl.scrollLeft = startLeft - dx;
-    });
-    window.addEventListener('pointerup', function () {
-      if (!down) return;
-      down = false;
-      tabsEl.classList.remove('is-drag');
-      window.setTimeout(function () { dragged = false; }, 0);
-    });
-  }
-
-  function onTabKey(e) {
-    var i = IDS.indexOf(active);
-    if (e.key === 'ArrowRight') i = (i + 1) % IDS.length;
-    else if (e.key === 'ArrowLeft') i = (i + IDS.length - 1) % IDS.length;
-    else if (e.key === 'Home') i = 0;
-    else if (e.key === 'End') i = IDS.length - 1;
-    else return;
-    e.preventDefault();
-    select(IDS[i], true);
-    tabBtns[IDS[i]].focus({ preventScroll: true }); // фокус не должен прокручивать страницу
-  }
-
-  /* ------------------------------------------------------------------------
-     ВЫБОР ПЛОЩАДКИ: уничтожить старый iframe → пауза 100 мс → создать новый
-     ------------------------------------------------------------------------ */
+  /* ==========================================================================
+     IFRAME: один на всё; следует за слотом, при смене площадки уничтожается и создаётся заново
+     ========================================================================== */
   function placeholder(id) {
-    var box = el('div', 'lq__soon');
-    box.appendChild(el('span', 'lq__ring'));
+    var box = el('div', 'mp-soon');
+    box.appendChild(el('span', 'mp-ring'));
     box.appendChild(el('b', null, pname(id)));
     box.appendChild(el('p', null, t('soon', pname(id))));
     if (isDev()) box.appendChild(el('code', null, t('dev', '', id)));
@@ -447,109 +448,249 @@
   }
 
   // полная очистка: iframe.src = 'about:blank' и удаление из DOM — память плеера освобождается
-  function destroyFrames() {
-    var frames = stage.querySelectorAll('iframe');
-    for (var i = 0; i < frames.length; i++) {
-      try { frames[i].src = 'about:blank'; } catch (e) { /* не критично */ }
-      if (frames[i].parentNode) frames[i].parentNode.removeChild(frames[i]);
+  function destroyFrame() {
+    if (frame) {
+      try { frame.src = 'about:blank'; } catch (e) { /* не критично */ }
+      if (frame.parentNode) frame.parentNode.removeChild(frame);
+      frame = null;
     }
     stage.textContent = '';
+    framePlatform = '';
   }
 
-  function select(id, remember) {
-    if (!STREAMING_EMBEDS[id]) return;
+  function loadPlatform() {
     var my = ++token;
     window.clearTimeout(swapTimer);
-    active = id;
-    markTabs();
-    refreshFooter();
-    if (remember) { try { window.localStorage.setItem(STORAGE.tab, id); } catch (e) { /* без сохранения */ } }
-    centerTab(id); // прокручиваем только панель вкладок, не страницу
-
-    var cfg = STREAMING_EMBEDS[id];
-    var url = validUrl(cfg.embedUrl);
-    stage.style.height = (cfg.height || 300) + 'px';
-    stage.classList.add('is-swap');
     stage.classList.remove('is-loading');
-    root.classList.remove('is-live');
-    destroyFrames();
-
+    destroyFrame();
+    framePlatform = '…';
     swapTimer = window.setTimeout(function () {
       if (my !== token) return;
-      if (!url) {
-        stage.appendChild(placeholder(id));
-        stage.classList.remove('is-swap');
-        return;
-      }
-      var f = el('iframe', 'lq__frame');
-      f.title = t('frame', pname(id));
-      f.allow = 'autoplay; encrypted-media; clipboard-write; fullscreen';
-      f.setAttribute('allowfullscreen', '');
-      f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      var id = st.p;
+      var cfg = STREAMING_EMBEDS[id];
+      var url = validUrl(cfg.embedUrl);
+      framePlatform = id;
+      if (!url) { stage.appendChild(placeholder(id)); return; }
+      frame = el('iframe', 'mp-frame');
+      frame.title = t('frame', pname(id));
+      frame.allow = 'autoplay; encrypted-media; clipboard-write; fullscreen';
+      frame.setAttribute('allowfullscreen', '');
+      frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
       stage.classList.add('is-loading');
-      f.addEventListener('load', function () {
-        if (my !== token || f.getAttribute('src') === 'about:blank') return;
+      frame.addEventListener('load', function () {
+        if (my !== token || frame.getAttribute('src') === 'about:blank') return;
         stage.classList.remove('is-loading');
-        stage.classList.remove('is-swap');
-        root.classList.add('is-live'); // капсула «дышит», пока плеер загружен
       });
-      stage.appendChild(f);
-      f.src = url;
+      stage.appendChild(frame);
+      frame.src = url;
     }, SWAP_PAUSE);
   }
 
-  /* ------------------------------------------------------------------------
-     ОТКРЫТИЕ / СВОРАЧИВАНИЕ (iframe остаётся живым — музыка не прерывается)
-     ------------------------------------------------------------------------ */
-  function open() {
-    if (isOpen) return;
-    isOpen = true;
-    root.classList.add('is-open');
-    capsule.setAttribute('aria-expanded', 'true');
-    if (firstOpen) {
-      firstOpen = false;
-      select(active, false);
+  // iframe нужен, только когда виден плеер (в модуле или в раскрытом острове)
+  function ensureFrame() {
+    if (!framePlatform) loadPlatform();
+  }
+
+  function slotHeight() {
+    var h = STREAMING_EMBEDS[st.p].height || 300;
+    return h;
+  }
+
+  function layoutSlots() {
+    var h = slotHeight();
+    if (ui.mSlot) ui.mSlot.style.height = h + 'px';
+    ui.iSlot.style.height = Math.min(h, Math.round(window.innerHeight * 0.52)) + 'px';
+  }
+
+  /* ---------- сцена следует за слотом ---------- */
+  function place() {
+    placeRaf = 0;
+    var target = null;
+    var top = false;
+    if (mode === 'module' && ui.mSlot) target = ui.mSlot;
+    else if (mode === 'island-open' && !hold) { target = ui.iSlot; top = true; }
+    if (!target) { stage.classList.remove('is-on'); return; }
+    var r = target.getBoundingClientRect();
+    stage.style.width = r.width + 'px';
+    stage.style.height = r.height + 'px';
+    stage.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0)';
+    stage.classList.toggle('is-top', top);
+    stage.classList.add('is-on');
+  }
+
+  function schedulePlace() {
+    if (!placeRaf) placeRaf = window.requestAnimationFrame(place);
+  }
+
+  function burst(ms) {
+    burstUntil = performance.now() + (ms || 700);
+    if (burstRaf) return;
+    (function tick() {
+      place();
+      if (performance.now() < burstUntil) burstRaf = window.requestAnimationFrame(tick);
+      else burstRaf = 0;
+    })();
+  }
+
+  /* ==========================================================================
+     РЕЖИМЫ: none · module · island-min · island-open
+     ========================================================================== */
+  function setMode(m) {
+    mode = m;
+    window.clearTimeout(holdTimer);
+    hold = m === 'island-open';                       // сцена появится, когда остров дораскроется
+    if (hold) holdTimer = window.setTimeout(function () { hold = false; place(); }, reduced() ? 20 : 480);
+
+    var show = m === 'island-min' || m === 'island-open';
+    ui.island.classList.toggle('is-show', show);
+    ui.island.classList.toggle('is-open', m === 'island-open');
+    if (ui.module) ui.module.classList.toggle('is-docked', m !== 'module');
+
+    if (m === 'module' || m === 'island-open') { layoutSlots(); ensureFrame(); }
+    labels();
+    place();
+    burst(700);
+    saveState();
+  }
+
+  function toggleOpen() {
+    if (mode === 'island-open') setMode('island-min');
+    else if (mode === 'island-min') setMode('island-open');
+  }
+
+  function minimize() {
+    userMin = true;
+    st.a = true;
+    setMode('island-min');
+  }
+
+  function toModule() {
+    if (!IS_MUSIC || !ui.module) return;
+    userMin = false;
+    setMode('module');
+    ui.module.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' });
+  }
+
+  function closeIsland() {
+    st.a = false;
+    userMin = false;
+    live = false;
+    ui.island.classList.remove('is-live');
+    if (ui.module) ui.module.classList.remove('is-live');
+    if (IS_MUSIC && ui.module) {
+      setMode('module');                              // на music.html плеер остаётся в модуле
     } else {
-      centerTab(active);
+      token++;
+      destroyFrame();
+      setMode('none');
     }
-    window.setTimeout(function () { if (isOpen) tabBtns[active].focus({ preventScroll: true }); }, 350);
+    saveState();
   }
 
-  function close() {
-    if (!isOpen) return;
-    isOpen = false;
-    root.classList.remove('is-open');
-    capsule.setAttribute('aria-expanded', 'false');
-    capsule.focus({ preventScroll: true });
+  function select(id) {
+    if (!STREAMING_EMBEDS[id]) return;
+    st.p = id;
+    saveState();
+    labels();
+    layoutSlots();
+    window.clearTimeout(swapTimer);
+    token++;
+    destroyFrame();
+    if (mode === 'module' || mode === 'island-open') loadPlatform();   // в свёрнутом виде плеер подгрузится при раскрытии
+    burst(600);
   }
 
-  doc.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && isOpen) close();
-  });
+  function nextPlatform() {
+    select(IDS[(IDS.indexOf(st.p) + 1) % IDS.length]);
+  }
 
-  // клик вне виджета сворачивает панель
-  doc.addEventListener('pointerdown', function (e) {
-    if (isOpen && root && !root.contains(e.target)) close();
-  });
+  // взаимодействие с плеером: фокус уходит в iframe → «играет», при уходе модуля с экрана — появляется остров
+  function onInteract() {
+    live = true;
+    st.a = true;
+    saveState();
+    ui.island.classList.add('is-live');
+    if (ui.module) ui.module.classList.add('is-live');
+    reconcile();
+  }
 
-  /* ------------------------------------------------------------------------
-     ЯЗЫК: localStorage / смена языка на сайте
-     ------------------------------------------------------------------------ */
-  doc.addEventListener('gildspine:languagechange', function () { if (root) labels(); });
-  window.addEventListener('storage', function (e) { if (e.key === STORAGE.lang && root) labels(); });
+  function reconcile() {
+    if (!IS_MUSIC || !ui.module) return;
+    if (mode === 'module' && !inView && st.a) setMode('island-min');           // модуль ушёл с экрана — остров выплывает
+    else if (mode === 'island-min' && inView && !userMin) setMode('module');   // вернулись к модулю — остров прячется
+  }
 
+  /* ==========================================================================
+     СОБЫТИЯ
+     ========================================================================== */
+  function bind() {
+    window.addEventListener('scroll', function () { if (mode === 'module') schedulePlace(); }, { passive: true });
+    window.addEventListener('resize', function () { layoutSlots(); schedulePlace(); });
+
+    if (ui.module && typeof window.IntersectionObserver === 'function') {
+      new window.IntersectionObserver(function (entries) {
+        inView = entries[0].intersectionRatio > 0.15;
+        reconcile();
+      }, { threshold: [0, 0.15, 0.4] }).observe(ui.module);
+    }
+
+    // клик внутрь iframe вызывает blur окна — так узнаём, что плеер запустили
+    window.addEventListener('blur', function () {
+      window.setTimeout(function () { if (frame && doc.activeElement === frame) onInteract(); }, 0);
+    });
+
+    doc.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && mode === 'island-open') setMode('island-min');
+    });
+
+    // клик мимо раскрытого острова сворачивает его в капсулу
+    doc.addEventListener('pointerdown', function (e) {
+      if (mode !== 'island-open') return;
+      if (ui.island.contains(e.target) || stage.contains(e.target)) return;
+      setMode('island-min');
+    });
+
+    doc.addEventListener('gildspine:languagechange', function () { labels(); });
+    window.addEventListener('storage', function (e) { if (e.key === LANG_KEY) labels(); });
+  }
+
+  /* ==========================================================================
+     ЗАПУСК
+     ========================================================================== */
+  var started = false;
   function init() {
-    if (!doc.body || root) return;
-    build();
+    if (started || !doc.body) return;
+    started = true;
+
+    // убираем остатки старой плавающей кнопки слева внизу (если остались от прежней версии)
+    var old = doc.querySelectorAll('.lq, #lq-style');
+    for (var i = 0; i < old.length; i++) if (old[i].parentNode) old[i].parentNode.removeChild(old[i]);
+
+    var style = doc.createElement('style');
+    style.id = 'mp-style';
+    style.textContent = CSS;
+    (doc.head || html).appendChild(style);
+
+    loadState();
+    buildStage();
+    if (IS_MUSIC) buildModule();
+    buildIsland();
+    labels();
+    layoutSlots();
+    bind();
+
+    if (IS_MUSIC && ui.module) setMode('module');                 // на music.html плеер сразу в странице
+    else if (st.a) setMode('island-min');                         // на остальных страницах остров только если плеер запускали
+    else setMode('none');
   }
 
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init);
   else init();
 
   window.GildspineMiniPlayer = {
-    version: '1.1.0',
-    open: function () { init(); open(); },
-    close: close,
-    select: function (id) { init(); select(id, true); }
+    version: '2.0.0',
+    select: function (id) { init(); select(id); },
+    minimize: function () { init(); minimize(); },
+    close: function () { init(); closeIsland(); }
   };
 })();
