@@ -1,6 +1,6 @@
 /* ==========================================================================
    GILDSPINE — Stay Gold
-   js/social-icons.js  ·  Золотые логотипы соцсетей + окно-шлюз с документами и согласием
+   js/social-icons.js · Золотые логотипы соцсетей + окно-шлюз с документами и согласием
                           (index.html, about.html — контейнер #social-groups)
 
    • Сохраняет строчный вид кнопок в блоках «РОССИЯ» и «ВЕСЬ МИР»;
@@ -13,7 +13,7 @@
    • MutationObserver следит за перерисовкой блока и оформляет новые кнопки заново;
    • язык RU / EN — из localStorage («gildspine-lang»).
 
-   Подключение:  <script src="js/social-icons.js" defer></script>
+   Подключение: <script src="js/social-icons.js" defer></script>
    ========================================================================== */
 
 (function () {
@@ -32,16 +32,16 @@
      если такого ключа нет — берётся общий (youtube).
 
      Поля каждой соцсети:
-       name     — чистое название: "VK", "Telegram", "YouTube", "TikTok", "Discord", "Pinterest";
-       image    — путь к вашей картинке или GIF ('assets/images/social/tg.jpg' или .gif).
+       name — чистое название: "VK", "Telegram", "YouTube", "TikTok", "Discord", "Pinterest";
+       image — путь к вашей картинке или GIF ('assets/images/social/tg.jpg' или .gif).
                   Пока файла нет — окно покажет стильную рамку-заглушку;
-       descRu / descEn   — ваше описание площадки;
+       descRu / descEn — ваше описание площадки;
        legalRu / legalEn — текст дисклеймера и отказа от ответственности в окне;
-       docs     — прикреплённые документы для скачивания. Формат одного файла:
+       docs — прикреплённые документы для скачивания. Формат одного файла:
                   { titleRu: 'Дисклеймер (DOCX)', titleEn: 'Disclaimer (DOCX)',
                     fileUrl: 'assets/docs/disclaimer.docx', tag: 'DOCX' }
                   Можно указать свои пути для каждой площадки (РФ и мир) или оставить [].
-       url      — (необязательно) адрес для кнопки перехода; по умолчанию — ссылка самой кнопки.
+       url — (необязательно) адрес для кнопки перехода; по умолчанию — ссылка самой кнопки.
      ВАЖНО: тексты дисклеймера ниже — шаблон; покажите их юристу перед публикацией.
      ========================================================================== */
   var LEGAL_RU = 'Переходя по ссылке, вы покидаете сайт GILDSPINE и попадаете на внешний информационный ресурс третьей стороны. ' +
@@ -218,7 +218,7 @@
   function iconNode(iconKey, name, cls) {
     var s = el('span', cls || 'sg-ico');
     s.setAttribute('aria-hidden', 'true');
-    s.innerHTML = logoSvg(iconKey, name);       // SVG строится кодом из встроенных знаков
+    s.innerHTML = logoSvg(iconKey, name); // SVG строится кодом из встроенных знаков
     return s;
   }
 
@@ -238,13 +238,17 @@
     ".sg-modal{position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;z-index:100065;display:flex;align-items:center;justify-content:center;padding:12px;",
     "background:rgba(6,5,10,.92);font-family:'JetBrains Mono',ui-monospace,monospace;opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s linear .28s}",
     '.sg-modal.is-open{opacity:1;visibility:visible;transition-delay:0s}',
-    '.sg-win{position:relative;display:flex;flex-direction:column;width:min(520px,100%);max-height:100%;overflow:hidden;border-radius:18px;color:#d9cfa8;will-change:transform,opacity;',
+
+    /* окно: одинаковая ширина; при длинном тексте прокручивается само окно, а не сжимаются блоки */
+    '.sg-win{position:relative;display:flex;flex-direction:column;width:520px;max-width:calc(100vw - 24px);box-sizing:border-box;max-height:100%;',
+    'overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:18px;color:#d9cfa8;will-change:transform,opacity;',
     'background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.01) 40%,rgba(139,0,0,.08)),#0d0c13;border:1px solid rgba(201,162,39,.65);',
     'box-shadow:0 20px 56px rgba(0,0,0,.7),0 0 0 1px rgba(10,10,15,.9),0 0 30px rgba(201,162,39,.16);',
     'transform:translate3d(0,14px,0) scale(.97);transition:transform .32s cubic-bezier(.22,1,.36,1)}',
     '.sg-modal.is-open .sg-win{transform:none}',
-    '.sg-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:1.3rem 1.1rem .8rem;display:flex;flex-direction:column;gap:1rem}',
-    '.sg-x{position:absolute;top:.55rem;right:.55rem;z-index:3;display:grid;place-items:center;width:40px;height:40px;padding:0;font:inherit;font-size:1.3rem;line-height:1;color:#c9a227;cursor:pointer;',
+    '.sg-scroll{flex:0 0 auto;padding:1.3rem 1.1rem .8rem;display:flex;flex-direction:column;gap:1rem}',
+    '.sg-scroll>*{flex-shrink:0}',
+    '.sg-x{position:sticky;top:.55rem;align-self:flex-end;flex:0 0 auto;margin:.55rem .55rem -48px 0;z-index:3;display:grid;place-items:center;width:40px;height:40px;padding:0;font:inherit;font-size:1.3rem;line-height:1;color:#c9a227;cursor:pointer;',
     'background:rgba(10,10,15,.8);border:1px solid rgba(201,162,39,.45);border-radius:50%;transition:color .2s,border-color .2s}',
     '.sg-x:hover{color:#fff;border-color:#c9a227}',
     '.sg-x:focus-visible,.sg-go:focus-visible,.sg-doc:focus-visible,.sg-check:focus-within{outline:2px solid #e6c457;outline-offset:3px}',
@@ -254,7 +258,9 @@
     '.sg-title{margin:0;font-size:1.15rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f1e6bb;text-shadow:0 0 14px rgba(201,162,39,.4);overflow-wrap:anywhere}',
     '.sg-tag{display:block;margin-top:.2rem;font-size:.6rem;font-weight:600;letter-spacing:.26em;color:#8d8670;text-shadow:none}',
 
-    '.sg-media{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0a0a0f;border:1px solid rgba(201,162,39,.45);box-shadow:inset 0 0 24px rgba(0,0,0,.5)}',
+    /* рамка под картинку / GIF: размеры жёстко зафиксированы — не сплющивается ни на RU, ни на EN */
+    '.sg-media{position:relative;flex-shrink:0!important;min-height:150px!important;height:150px!important;width:100%!important;box-sizing:border-box!important;',
+    'border-radius:12px;overflow:hidden;background:#0a0a0f;border:1px solid rgba(201,162,39,.45);box-shadow:inset 0 0 24px rgba(0,0,0,.5)}',
     '.sg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}',
     '.sg-soon{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:.4rem;color:#c9a227;',
     'background:radial-gradient(70% 90% at 50% 0%,rgba(201,162,39,.1),transparent 70%),radial-gradient(60% 80% at 90% 100%,rgba(139,0,0,.22),transparent 70%),#0a0a0f}',
@@ -271,7 +277,7 @@
     /* юридический блок */
     '.sg-legal{padding:.9rem 1rem;border-radius:12px;background:rgba(139,0,0,.1);border:1px solid rgba(139,0,0,.55)}',
     '.sg-h{margin:0 0 .5rem;font-size:.62rem;font-weight:800;letter-spacing:.2em;color:#e6c457}',
-    '.sg-legal p{margin:0;max-height:9.5rem;overflow-y:auto;font-size:.74rem;line-height:1.65;color:#bdb8a3;-webkit-overflow-scrolling:touch}',
+    '.sg-legal p{margin:0;font-size:.74rem;line-height:1.65;color:#bdb8a3}',
 
     /* документы */
     '.sg-docs{display:flex;flex-direction:column;gap:.55rem}',
@@ -285,8 +291,8 @@
     '.sg-doc__n{font-size:.78rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}',
     '.sg-doc__d{flex:0 0 auto;padding:.4rem .65rem;font-size:.62rem;font-weight:800;letter-spacing:.1em;color:#e6c457;border:1px solid rgba(201,162,39,.55);border-radius:8px}',
 
-    /* нижняя панель: галочка + кнопка (всегда видна) */
-    '.sg-foot{flex:0 0 auto;display:flex;flex-direction:column;gap:.7rem;padding:.8rem 1.1rem 1.1rem;border-top:1px solid rgba(201,162,39,.3);background:#0d0c13}',
+    /* нижняя панель: галочка + кнопка (прилипает к низу окна) */
+    '.sg-foot{position:sticky;bottom:0;z-index:2;flex:0 0 auto;display:flex;flex-direction:column;gap:.7rem;padding:.8rem 1.1rem 1.1rem;border-top:1px solid rgba(201,162,39,.3);background:#0d0c13}',
     '.sg-check{display:flex;align-items:flex-start;gap:.75rem;cursor:pointer;font-size:.7rem;line-height:1.55;color:#cfc8ae;border-radius:8px}',
     '.sg-check input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}',
     '.sg-box{position:relative;flex:0 0 24px;width:24px;height:24px;margin-top:.05rem;border-radius:6px;border:2px solid #c9a227;background:rgba(10,10,15,.9);transition:background .2s,box-shadow .25s}',
@@ -320,36 +326,85 @@
   /* ==========================================================================
      ОПРЕДЕЛЕНИЕ СОЦСЕТИ И ЕЁ БЛОКА (РОССИЯ / ВЕСЬ МИР)
      ========================================================================== */
-  var NAME_TESTS = [
-    ['vk', /(^|[^a-z])vk([^a-z]|$)|vkontakte|vk\.com|вконтакте|(^|[^а-я])вк([^а-я]|$)/i],
-    ['telegram', /telegram|телеграм|t\.me|(^|[^a-z])tg([^a-z]|$)/i],
-    ['tiktok', /tiktok|тикток|(^|[^a-z])tt([^a-z]|$)/i],
-    ['youtube', /youtube|youtu\.be|ютуб|(^|[^a-z])yt([^a-z]|$)/i],
-    ['pinterest', /pinterest|пинтерест|(^|[^a-z])pi([^a-z]|$)/i],
-    ['discord', /discord|дискорд|(^|[^a-z])dc([^a-z]|$)/i]
+
+  // домены (самый надёжный признак)
+  var HOST_TESTS = [
+    ['telegram', /(^|\.)(t\.me|telegram\.(me|org|dog))$/],
+    ['youtube', /(^|\.)(youtube\.com|youtu\.be)$/],
+    ['tiktok', /(^|\.)tiktok\.com$/],
+    ['discord', /(^|\.)(discord\.(gg|com|gift)|discordapp\.com)$/],
+    ['pinterest', /(^|\.)(pinterest\.[a-z.]+|pin\.it)$/],
+    ['vk', /(^|\.)(vk\.com|vk\.ru|vk\.cc|vkontakte\.ru)$/]
   ];
+
+  // названия в тексте, href, data-атрибутах (без учёта регистра); VK проверяется последним,
+  // чтобы он никогда не «перехватывал» другие площадки
+  var WORD_TESTS = [
+    ['telegram', /telegram|телеграм|(^|[^a-z0-9])t\.me\//],
+    ['youtube', /youtube|youtu\.be|ютуб/],
+    ['tiktok', /tik\s?tok|тикток/],
+    ['discord', /discord|дискорд/],
+    ['pinterest', /pinterest|пинтерест/],
+    ['vk', /(^|[^a-z0-9])vk([^a-z0-9]|$)|vkontakte|вконтакте|(^|[^а-яё])вк([^а-яё]|$)/]
+  ];
+
+  var ABBR = { vk: 'vk', tg: 'telegram', yt: 'youtube', tt: 'tiktok', dc: 'discord', pi: 'pinterest' };
+  var CLASS_TOKENS = { vk: 'vk', telegram: 'telegram', tg: 'telegram', youtube: 'youtube', yt: 'youtube', tiktok: 'tiktok', tt: 'tiktok', discord: 'discord', dc: 'discord', pinterest: 'pinterest' };
 
   var RE_RU = /^\s*(россия|russia)\b/i;
   var RE_WORLD = /^\s*(весь\s+мир|world|worldwide|global)\b/i;
 
-  function identify(a) {
-    var hay = [
-      a.textContent || '', a.getAttribute('href') || '', a.getAttribute('aria-label') || '',
-      a.getAttribute('data-social') || '', a.getAttribute('data-name') || '', a.className || ''
-    ].join(' ');
-    for (var i = 0; i < NAME_TESTS.length; i++) if (NAME_TESTS[i][1].test(hay)) return NAME_TESTS[i][0];
+  function matchWords(str) {
+    var v = String(str || '').toLowerCase();
+    if (!v) return null;
+    for (var i = 0; i < WORD_TESTS.length; i++) if (WORD_TESTS[i][1].test(v)) return WORD_TESTS[i][0];
     return null;
   }
 
-  // блок ссылки: data-атрибуты и классы предков → ближайший предшествующий заголовок → подпись в самой кнопке
-  function sectionOf(a, container) {
+  function matchHost(a) {
+    var host = '';
+    try { host = new URL(a.getAttribute('href') || '', location.href).hostname.toLowerCase(); } catch (e) { return null; }
+    for (var i = 0; i < HOST_TESTS.length; i++) if (HOST_TESTS[i][1].test(host)) return HOST_TESTS[i][0];
+    return null;
+  }
+
+  // каждый источник проверяется отдельно и по порядку надёжности:
+  // data-social → домен → href → видимое название → aria-label / title → буквенный бейдж → классы → сохранённый ключ
+  function identify(a) {
+    var k = matchWords([a.getAttribute('data-social'), a.getAttribute('data-network'), a.getAttribute('data-platform'), a.getAttribute('data-name')].join(' '));
+    if (k) return k;
+    k = matchHost(a);
+    if (k) return k;
+    k = matchWords(a.getAttribute('href'));
+    if (k) return k;
+    k = matchWords((a.textContent || '').replace(/\([^)]*\)/g, ' ')); // «Telegram (Global)» → «Telegram»
+    if (k) return k;
+    k = matchWords((a.getAttribute('aria-label') || '') + ' ' + (a.getAttribute('title') || ''));
+    if (k) return k;
+
+    var leaves = a.querySelectorAll('*');
+    for (var i = 0; i < leaves.length; i++) { // бейдж VK / TG / YT / TT / DC / PI целиком
+      if (leaves[i].children.length) continue;
+      var ab = (leaves[i].textContent || '').trim().toLowerCase();
+      if (ABBR[ab]) return ABBR[ab];
+    }
+    var tokens = String(a.className && a.className.baseVal === undefined ? a.className : '').toLowerCase().split(/[^a-z0-9]+/);
+    for (var j = 0; j < tokens.length; j++) if (CLASS_TOKENS[tokens[j]]) return CLASS_TOKENS[tokens[j]];
+
+    return a.getAttribute('data-sg-key') || null;
+  }
+
+  // блок ссылки: подпись в самой кнопке → data-атрибуты и классы предков (внутри контейнера) →
+  // ближайший предшествующий заголовок → ранее сохранённый блок → «ВЕСЬ МИР»
+  function sectionOf(a, container, stored) {
     var own = (a.textContent || '') + ' ' + (a.getAttribute('data-region') || '') + ' ' + (a.getAttribute('data-group') || '');
-    if (/\((ru|рф)\)|\bru\b|росси/i.test(own) && !/global|world|мир/i.test(own)) return 'ru';
+    if (/\((ru|рф)\)|(^|[^a-z])ru([^a-z]|$)|росси/i.test(own) && !/global|world|мир/i.test(own)) return 'ru';
     if (/\((global|world)\)|global|worldwide|весь\s+мир/i.test(own)) return 'world';
 
-    var node = a;
-    while (node && node !== container.parentNode) {
-      var meta = ((node.getAttribute && (node.getAttribute('data-region') || node.getAttribute('data-group'))) || '') + ' ' + (node.id || '') + ' ' + (node.className && node.className.baseVal === undefined ? node.className : '');
+    var node = a.parentNode;
+    while (node && node !== container && node.nodeType === 1) {
+      var cls = node.className && node.className.baseVal === undefined ? node.className : '';
+      var meta = ((node.getAttribute('data-region') || node.getAttribute('data-group')) || '') + ' ' + (node.id || '') + ' ' + cls;
       if (/(^|[\s_-])(ru|russia|рф)([\s_-]|$)/i.test(meta)) return 'ru';
       if (/(^|[\s_-])(world|global|worldwide|int|intl)([\s_-]|$)/i.test(meta)) return 'world';
       node = node.parentNode;
@@ -364,19 +419,19 @@
       if (tx.length > 40) continue;
       var kind = RE_RU.test(tx) ? 'ru' : (RE_WORLD.test(tx) ? 'world' : '');
       if (!kind) continue;
-      if (h.compareDocumentPosition(a) & 4) found = kind;      // ссылка идёт после этого заголовка
+      if (h.compareDocumentPosition(a) & 4) found = kind; // ссылка идёт после этого заголовка
     }
-    return found || 'world';
+    return found || stored || 'world';
   }
 
   function resolveConfig(base, section, a) {
     var d = SOCIAL_GATE_DATA;
     var cfg = null;
     var cap = section === 'ru' ? 'Ru' : 'Global';
-    if (base && d[base + cap]) cfg = d[base + cap];                  // telegramRu / telegramGlobal и т. п.
+    if (base && d[base + cap]) cfg = d[base + cap]; // telegramRu / telegramGlobal и т. п.
     else if (base && d[base]) cfg = d[base];
     else cfg = d.fallback;
-    if (!cfg.name) {                                                 // запасной вариант: имя из текста кнопки или домена
+    if (!cfg.name) { // запасной вариант: имя из текста кнопки или домена
       var nm = (a.textContent || '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
       if (!nm || nm.length > 24) { try { nm = new URL(a.href).hostname.replace(/^www\./, ''); } catch (e) { nm = 'Link'; } }
       cfg = Object.assign({}, cfg, { name: nm });
@@ -399,12 +454,14 @@
 
   function enhance(a, container) {
     var base = identify(a);
-    var section = sectionOf(a, container);
+    var section = sectionOf(a, container, '');
     var cfg = resolveConfig(base, section, a);
     var iconKey = base || '';
     var id = 'sg' + (++seq);
-    registry[id] = { cfg: cfg, section: section, iconKey: iconKey, href: a.getAttribute('href') || '' };
+    registry[id] = { cfg: cfg, section: section, iconKey: iconKey, base: base, href: a.getAttribute('href') || '' };
     a.setAttribute('data-sg', id);
+    a.setAttribute('data-sg-key', base || '');
+    a.setAttribute('data-sg-sec', section);
     a.classList.add('sg-row');
     a.setAttribute('aria-label', t('open', cfg.name));
 
@@ -416,7 +473,7 @@
       var tx = (k.textContent || '').trim();
       if (!k.children.length && RE_BADGE.test(tx) && !RE_ARROW.test(tx)) { badge = k; break; }
     }
-    if (!badge) {                                              // бейдж по классу, если буквы не нашлись
+    if (!badge) { // бейдж по классу, если буквы не нашлись
       for (var j = 0; j < kids.length; j++) {
         if (/(badge|icon|ico|abbr|mark)/i.test(kids[j].className || '') && !/arrow|chev/i.test(kids[j].className || '')) { badge = kids[j]; break; }
       }
@@ -473,9 +530,9 @@
     for (var i = 0; i < 4; i++) soon.appendChild(doc.createElement('i'));
     soon.appendChild(iconNode(cur.iconKey, cfg.name));
     soon.appendChild(el('span', null, t('soon')));
-    ui.media.appendChild(soon);                                    // пока файла нет — стильная рамка-заглушка
+    ui.media.appendChild(soon); // пока файла нет — стильная рамка-заглушка
     if (!cfg.image) return;
-    var img = new Image();                                         // и обычные картинки, и анимированные .gif
+    var img = new Image(); // и обычные картинки, и анимированные .gif
     img.className = 'sg-img';
     img.alt = t('imgAlt', cfg.name);
     img.decoding = 'async';
@@ -529,7 +586,7 @@
     ui.head.textContent = '';
     ui.head.appendChild(iconNode(cur.iconKey, cfg.name));
     var title = el('h2', 'sg-title', cfg.name);
-    title.appendChild(el('span', 'sg-tag', t(cur.section)));
+    title.appendChild(el('span', 'sg-tag', t(cur.section))); // подпись региона: РОССИЯ или ВЕСЬ МИР
     ui.head.appendChild(title);
     ui.desc.textContent = L === 'en' ? (cfg.descEn || cfg.descRu || '') : (cfg.descRu || cfg.descEn || '');
     ui.legalH.textContent = t('legalH');
@@ -595,7 +652,7 @@
     ui.modal.appendChild(ui.win);
     doc.body.appendChild(ui.modal);
 
-    ui.modal.addEventListener('pointerdown', function (e) { if (e.target === ui.modal) close(); });   // клик мимо окна
+    ui.modal.addEventListener('pointerdown', function (e) { if (e.target === ui.modal) close(); }); // клик мимо окна
     ui.modal.addEventListener('keydown', onKey);
   }
 
@@ -614,7 +671,8 @@
     build();
     cur = rec;
     lastFocus = trigger || doc.activeElement;
-    ui.check.checked = false;                                       // согласие даётся заново при каждом открытии
+    ui.check.checked = false; // согласие даётся заново при каждом открытии
+    ui.win.scrollTop = 0;
     fillModal();
     fillMedia();
     ui.modal.setAttribute('aria-hidden', 'false');
@@ -659,23 +717,28 @@
     var a = tg && tg.closest ? tg.closest(CONTAINER_SELECTOR + ' a') : null;
     if (!a) return;
     if (e.type === 'auxclick' && e.button !== 1) return;
-    e.preventDefault();                                             // переход остановлен — сначала окно-шлюз
+    e.preventDefault(); // переход остановлен — сначала окно-шлюз
     e.stopPropagation();
     if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-    if (!a.hasAttribute('data-sg')) scan();                         // ссылка появилась только что — оформляем сразу
-    var rec = registry[a.getAttribute('data-sg')];
-    if (!rec) {
-      var container = doc.querySelector(CONTAINER_SELECTOR);
-      var base = identify(a);
-      var section = container ? sectionOf(a, container) : 'world';
-      rec = { cfg: resolveConfig(base, section, a), section: section, iconKey: base || '', href: a.getAttribute('href') || '' };
-    }
+    if (!a.hasAttribute('data-sg')) scan(); // ссылка появилась только что — оформляем сразу
+
+    // площадка и блок определяются заново по самой нажатой кнопке, а не по устаревшей записи
+    var stored = registry[a.getAttribute('data-sg')];
+    var container = doc.querySelector(CONTAINER_SELECTOR);
+    var base = identify(a) || (stored && stored.base) || null;
+    var section = container
+      ? sectionOf(a, container, a.getAttribute('data-sg-sec') || (stored && stored.section))
+      : (stored ? stored.section : 'world');
+    var rec = {
+      cfg: resolveConfig(base, section, a), section: section, iconKey: base || '', base: base,
+      href: a.getAttribute('href') || (stored ? stored.href : '')
+    };
     injectStyle();
     open(rec, a);
   }
 
   doc.addEventListener('click', gate, true);
-  doc.addEventListener('auxclick', gate, true);                     // средняя кнопка мыши тоже не обходит окно
+  doc.addEventListener('auxclick', gate, true); // средняя кнопка мыши тоже не обходит окно
 
   var timer = 0;
   function schedule() {
@@ -691,7 +754,7 @@
           var tg = list[i].target;
           if (tg && tg.closest && tg.closest('.sg-modal')) return;
         }
-        schedule();                                                 // блок перерисовали (язык, данные) — оформляем заново
+        schedule(); // блок перерисовали (язык, данные) — оформляем заново
       }).observe(doc.body, { childList: true, subtree: true });
     }
   }
@@ -709,7 +772,7 @@
   window.addEventListener('load', scan);
 
   window.GildspineSocialIcons = {
-    version: '2.0.0',
+    version: '2.1.0',
     data: SOCIAL_GATE_DATA,
     close: close
   };
