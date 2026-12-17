@@ -1,0 +1,744 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap&subset=cyrillic,latin');
+
+/* ==========================================================================
+   GILDSPINE — Stay Gold
+   css/luxe-override.css  ·  Dark Luxury / Editorial Dark Fantasy
+
+   Подключать ПОСЛЕ css/style.css:
+     <link rel="stylesheet" href="css/style.css">
+     <link rel="stylesheet" href="css/luxe-override.css">
+
+   Идея: меньше «коробочек» и свечения, больше воздуха и типографики.
+   Золото — только как редкий акцент: заливка у главных кнопок и тонкая подсветка при наведении.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. ПАЛИТРА И ПЕРЕМЕННЫЕ
+   -------------------------------------------------------------------------- */
+:root {
+  --lx-bg: #050507;                       /* бархатный обсидиан */
+  --lx-card: #0B0B0F;                     /* матовый уголь для карточек и окон */
+  --lx-gold: #C5A059;                     /* приглушённое сусальное золото */
+  --lx-gold-soft: rgba(197, 160, 89, 0.45);
+  --lx-ivory: #EFECE6;                    /* тёплая слоновая кость */
+  --lx-ash: #85827C;                      /* графитово-пепельный */
+  --lx-hair: rgba(255, 255, 255, 0.08);   /* волосяная граница */
+  --lx-line: rgba(239, 236, 230, 0.22);   /* рамка второстепенных кнопок */
+
+  --lx-serif: 'Cormorant Garamond', 'Cormorant SC', Georgia, 'Times New Roman', serif;
+  --lx-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --lx-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --lx-section-y: 96px;
+
+  /* Подмена распространённых переменных старого style.css (лишние имена безвредны) */
+  --bg: #050507;
+  --bg-main: #050507;
+  --bg-card: #0B0B0F;
+  --card: #0B0B0F;
+  --card-bg: #0B0B0F;
+  --surface: #0B0B0F;
+  --gold: #C5A059;
+  --gold-main: #C5A059;
+  --gold-bright: #C5A059;
+  --color-gold: #C5A059;
+  --accent: #C5A059;
+  --text: #EFECE6;
+  --text-main: #EFECE6;
+  --text-dim: #85827C;
+  --text-muted: #85827C;
+  --muted: #85827C;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* --------------------------------------------------------------------------
+   2. БАЗА: фон, текст, шрифты
+   -------------------------------------------------------------------------- */
+html {
+  background: var(--lx-bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--lx-bg);
+  color: var(--lx-ivory);
+  font-family: var(--lx-sans);
+  font-weight: 400;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+p,
+li,
+a,
+label,
+nav,
+input,
+textarea,
+select,
+button,
+figcaption,
+blockquote,
+dd,
+dt,
+td,
+th {
+  font-family: var(--lx-sans);
+}
+
+::selection {
+  background: rgba(197, 160, 89, 0.35);
+  color: var(--lx-ivory);
+}
+
+hr {
+  border: 0;
+  height: 1px;
+  background: var(--lx-hair);
+}
+
+/* Тонкая полоса прокрутки */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(197, 160, 89, 0.4) transparent;
+}
+
+/* --------------------------------------------------------------------------
+   3. ЗАГОЛОВКИ: Cormorant Garamond, крупно, с разрядкой
+   -------------------------------------------------------------------------- */
+h1,
+h2,
+h3,
+.hero-title,
+.section-title,
+.hero__title,
+.section__title,
+.page-title {
+  font-family: var(--lx-serif);
+  font-weight: 600;
+  color: var(--lx-ivory);
+  text-shadow: none;
+}
+
+h1,
+.hero-title,
+.hero__title,
+.page-title {
+  font-size: clamp(2.8rem, 1.6rem + 4.6vw, 5.4rem);
+  line-height: 1.12;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+h2,
+.section-title,
+.section__title {
+  font-size: clamp(2rem, 1.3rem + 2.8vw, 3.4rem);
+  line-height: 1.12;
+  letter-spacing: 0.06em;
+}
+
+h3 {
+  font-size: clamp(1.3rem, 1.05rem + 1vw, 1.9rem);
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  font-weight: 600;
+}
+
+/* Малые заголовки — чистый Manrope «капителью» */
+h4,
+h5,
+h6 {
+  font-family: var(--lx-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--lx-ash);
+  text-shadow: none;
+}
+
+/* Тонкая золотая «подпись» под заголовками секций вместо яркой линии */
+.section-title::after,
+.section__title::after {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 1px;
+  margin-top: 1.1rem;
+  background: var(--lx-gold);
+  box-shadow: none;
+}
+
+/* --------------------------------------------------------------------------
+   4. ТЕКСТ: комфортная строка и межстрочный интервал
+   -------------------------------------------------------------------------- */
+p,
+li {
+  line-height: 1.65;
+  color: var(--lx-ivory);
+}
+
+p {
+  max-width: 68ch;
+}
+
+/* Центрированные тексты остаются по центру */
+.text-center p,
+.center p,
+.section__head p,
+.section-head p,
+[class*="head"] > p,
+[class*="__lead"],
+.hero p {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+small,
+.muted,
+.text-dim,
+.text-muted,
+figcaption,
+[class*="__desc"],
+[class*="__sub"],
+[class*="-desc"] {
+  color: var(--lx-ash);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+p a,
+li a,
+.prose a {
+  color: var(--lx-ivory);
+  border-bottom: 1px solid var(--lx-gold-soft);
+}
+
+p a:hover,
+li a:hover,
+.prose a:hover {
+  color: var(--lx-gold);
+  border-bottom-color: var(--lx-gold);
+}
+
+/* Золотой акцент в тексте — приглушённый */
+.gold,
+.text-gold,
+.accent,
+em.gold {
+  color: var(--lx-gold);
+  text-shadow: none;
+}
+
+/* --------------------------------------------------------------------------
+   5. МОНО-ШРИФТ — ТОЛЬКО для мелких технических деталей: бейджи, цифры, таймеры
+   -------------------------------------------------------------------------- */
+code,
+kbd,
+samp,
+pre,
+time,
+.mono,
+[data-mono],
+[class*="badge"],
+[class*="timer"],
+[class*="countdown"],
+[class*="-num"],
+[class*="__num"],
+[class*="stat"] b,
+.cd-num,
+.cd-lab,
+.ec-cell b,
+.ec-cell span,
+.ec-date b,
+.ec-tag,
+.tl-node__num,
+.ah-total b,
+.l3d-zone__num,
+.rfx-chip {
+  font-family: var(--lx-mono) !important;
+  letter-spacing: 0.08em;
+}
+
+/* --------------------------------------------------------------------------
+   6. ОТСТУПЫ МЕЖДУ СЕКЦИЯМИ: больше воздуха
+   -------------------------------------------------------------------------- */
+:where(main > section, .section, .ec, .tl, .lw):not(.hero):not([class*="hero"]) {
+  padding-top: var(--lx-section-y);
+  padding-bottom: var(--lx-section-y);
+}
+
+/* Подзаголовки секций получают больше пространства под собой */
+.section__head,
+.section-head,
+.ec__head,
+.lw__head,
+.tl__head {
+  margin-bottom: clamp(2.4rem, 4vw, 3.6rem);
+}
+
+/* --------------------------------------------------------------------------
+   7. ШАПКА И ПОДВАЛ: без «коробок», только волосяные линии
+   -------------------------------------------------------------------------- */
+.site-header,
+header.site-header {
+  background: rgba(5, 5, 7, 0.88);
+  border-bottom: 1px solid var(--lx-hair);
+  box-shadow: none;
+}
+
+.site-header nav a,
+.nav a,
+.nav-link {
+  font-family: var(--lx-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--lx-ash);
+}
+
+.site-header nav a:hover,
+.nav a:hover,
+.nav-link:hover,
+.site-header nav a[aria-current="page"],
+.nav-link.is-active {
+  color: var(--lx-ivory);
+}
+
+.logo {
+  font-family: var(--lx-serif);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: var(--lx-ivory);
+  text-shadow: none;
+}
+
+.site-footer,
+footer {
+  background: var(--lx-bg);
+  border-top: 1px solid var(--lx-hair);
+  box-shadow: none;
+}
+
+.site-footer a {
+  color: var(--lx-ash);
+}
+
+.site-footer a:hover {
+  color: var(--lx-gold);
+}
+
+/* --------------------------------------------------------------------------
+   8. КАРТОЧКИ, ПАНЕЛИ, ОКНА: матовый уголь + волосяная граница
+      (убираем жёлтые рамки, градиенты и свечение со второстепенных блоков)
+   -------------------------------------------------------------------------- */
+.card,
+.panel,
+.box,
+.glass,
+.info-block,
+.series-card,
+.char-card,
+.abyss-card,
+.track-card,
+.faq__item,
+details,
+[class$="-card"],
+[class*="__card"],
+.ec-card,
+.ec-next,
+.tl__card,
+.lw__card,
+.sh-card,
+.dv-card,
+.ah-card,
+.ah-t,
+.ah-form,
+.ah-legal,
+.rfx-panel,
+.mp-module {
+  background-color: var(--lx-card) !important;
+  background-image: none !important;
+  border: 1px solid var(--lx-hair) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 28px 56px -32px rgba(0, 0, 0, 0.75) !important;
+  transition: border-color 0.35s ease, transform 0.35s ease;
+}
+
+/* Левые цветные «планки» превращаем в тонкую линию */
+.ec-card,
+.ec-next,
+.tl__card,
+.lw__card {
+  border-left-width: 1px !important;
+}
+
+.ec-next::before,
+.tl__card::before,
+.tl__card::after {
+  display: none !important;
+}
+
+/* Подсветка приглушённым золотом — только при наведении / фокусе */
+.card:hover,
+.panel:hover,
+.series-card:hover,
+.char-card:hover,
+.abyss-card:hover,
+.track-card:hover,
+[class$="-card"]:hover,
+[class*="__card"]:hover,
+.ec-card:hover,
+.sh-card:hover,
+.dv-card:hover,
+.ah-card:hover,
+.ah-t:hover,
+.card:focus-within,
+.series-card:focus-visible,
+.sh-card:focus-visible,
+.dv-card:focus-visible {
+  border-color: rgba(197, 160, 89, 0.45) !important;
+  box-shadow: 0 28px 56px -32px rgba(0, 0, 0, 0.75) !important;
+}
+
+/* Описания, списки и текстовые блоки — без рамок и жёлтых полос */
+blockquote,
+.note,
+.callout,
+[class*="__note"],
+[class*="__text"],
+[class*="__desc"] {
+  background: transparent;
+  box-shadow: none;
+}
+
+blockquote {
+  margin-left: 0;
+  padding-left: 1.4rem;
+  border: 0;
+  border-left: 1px solid var(--lx-gold-soft);
+  font-family: var(--lx-serif);
+  font-size: 1.25em;
+  font-style: italic;
+  color: var(--lx-ivory);
+}
+
+ul,
+ol {
+  border: 0;
+}
+
+/* Окна и модальные панели */
+.modal,
+[role="dialog"],
+.sg-win,
+.dv-win,
+.sh-win,
+.ah-win,
+.si-win,
+.ny-win {
+  background-color: var(--lx-card) !important;
+  background-image: none !important;
+  border: 1px solid var(--lx-hair) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9) !important;
+}
+
+.modal-backdrop,
+.sg-modal,
+.dv-modal,
+.sh-modal,
+.ah-modal,
+.si-modal,
+.ny-modal {
+  background: rgba(5, 5, 7, 0.9) !important;
+}
+
+/* --------------------------------------------------------------------------
+   9. КНОПКИ: заливка золотом только у главных, остальные — строгие
+   -------------------------------------------------------------------------- */
+
+/* Второстепенные (по умолчанию): прозрачный фон, светлая рамка, малый радиус */
+.btn,
+.button,
+a.btn,
+button.btn,
+.btn--ghost,
+.btn-secondary,
+.btn--secondary,
+.btn--lg,
+.ec-btn,
+.ec-pill,
+.mp-pill,
+.mp-btn,
+.rfx-btn,
+.sg-doc__d,
+.lang button,
+[data-set-lang] {
+  font-family: var(--lx-sans) !important;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--lx-ivory) !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 1px solid var(--lx-line) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transition: border-color 0.3s ease, color 0.3s ease, background-color 0.3s ease;
+}
+
+.btn:hover,
+.button:hover,
+.btn--ghost:hover,
+.btn-secondary:hover,
+.btn--lg:hover,
+.ec-btn:hover,
+.ec-pill:hover,
+.mp-pill:hover,
+.mp-btn:hover,
+.rfx-btn:hover,
+.lang button:hover,
+[data-set-lang]:hover {
+  border-color: var(--lx-gold-soft) !important;
+  color: var(--lx-gold) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none;
+}
+
+/* Активное состояние переключателей — тонкая золотая линия, а не жёлтая заливка */
+.lang button[aria-pressed="true"],
+[data-set-lang][aria-pressed="true"],
+.ec-pill[aria-pressed="true"],
+.mp-pill[aria-selected="true"] {
+  border-color: var(--lx-gold) !important;
+  color: var(--lx-gold) !important;
+  background: rgba(197, 160, 89, 0.06) !important;
+}
+
+/* Главные целевые кнопки: единственное место со сплошной золотой заливкой */
+.btn-primary,
+.btn--primary,
+.cta-primary,
+.btn.primary,
+.sg-go,
+.sh-go,
+.dv-copy,
+.ec-btn--go,
+.ah-btn:not(.ah-btn--ghost),
+.cd-cta,
+.ny-stay {
+  font-family: var(--lx-sans) !important;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #050507 !important;
+  background: var(--lx-gold) !important;
+  background-image: none !important;
+  border: 1px solid var(--lx-gold) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.btn-primary:hover,
+.btn--primary:hover,
+.cta-primary:hover,
+.btn.primary:hover,
+.sg-go:not(:disabled):hover,
+.sh-go:hover,
+.dv-copy:hover,
+.ec-btn--go:hover,
+.ah-btn:not(.ah-btn--ghost):hover,
+.cd-cta:hover,
+.ny-stay:hover {
+  background: #D2B06C !important;
+  border-color: #D2B06C !important;
+  color: #050507 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.sg-go:disabled {
+  background: transparent !important;
+  color: var(--lx-ash) !important;
+  border-color: var(--lx-hair) !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* Доступность: тонкое, но заметное кольцо фокуса */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 1px solid var(--lx-gold);
+  outline-offset: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   10. ФОРМЫ
+   -------------------------------------------------------------------------- */
+input,
+textarea,
+select,
+.ah-i {
+  font-family: var(--lx-sans) !important;
+  color: var(--lx-ivory);
+  background: var(--lx-card);
+  border: 1px solid var(--lx-hair) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  transition: border-color 0.3s ease;
+}
+
+input:focus,
+textarea:focus,
+select:focus,
+.ah-i:focus {
+  border-color: var(--lx-gold-soft) !important;
+  outline: none;
+  box-shadow: none !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--lx-ash);
+  opacity: 1;
+}
+
+label,
+.ah-l {
+  color: var(--lx-ash);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+/* --------------------------------------------------------------------------
+   11. МОДУЛИ СКРИПТОВ: основной текст — Manrope, акценты — приглушённое золото
+   -------------------------------------------------------------------------- */
+.ec,
+.tl,
+.lw,
+.cd,
+.dv,
+.sh,
+.ah,
+.rfx-panel,
+.sg-win,
+.si-win,
+.dv-win,
+.sh-win,
+.ah-win,
+.ny-win,
+.mp-module {
+  font-family: var(--lx-sans) !important;
+  color: var(--lx-ivory);
+}
+
+.ec__title,
+.tl__title,
+.lw__title,
+.cd__title,
+.ah-title,
+.ec-next__title,
+.tl__ctitle,
+.lw__name,
+.dv__title,
+.sh__title,
+.sg-title,
+.ny-title {
+  font-family: var(--lx-serif) !important;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.12;
+  text-shadow: none !important;
+  color: var(--lx-ivory);
+}
+
+.ec__eyebrow,
+.tl__eyebrow,
+.lw__eyebrow,
+.cd__eyebrow,
+.ah-eyebrow {
+  font-family: var(--lx-sans) !important;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  color: var(--lx-ash) !important;
+  text-shadow: none !important;
+}
+
+.ec__sub,
+.tl__subtitle,
+.lw__sub,
+.ah-sub {
+  color: var(--lx-gold) !important;
+  text-shadow: none !important;
+}
+
+/* Цветные «свечения» вокруг иконок, медальонов и значков выключаем */
+.dv-coin,
+.sh-medal,
+.ec-cell,
+.ec-date,
+.ec-tag,
+.tl-node__dot,
+.ny-btn {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+/* Прогресс-бары, линии и разделители — тонкие и спокойные */
+.rfx-progress i {
+  background: var(--lx-gold) !important;
+  box-shadow: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   12. ТЕЛЕФОНЫ: меньше отступов, тот же ритм
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  :root {
+    --lx-section-y: 64px;
+  }
+
+  h1,
+  .hero-title,
+  .hero__title,
+  .page-title {
+    letter-spacing: 0.04em;
+  }
+
+  h2,
+  .section-title,
+  .section__title {
+    letter-spacing: 0.04em;
+  }
+
+  p {
+    max-width: 100%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   13. ПЕЧАТЬ
+   -------------------------------------------------------------------------- */
+@media print {
+  html,
+  body {
+    background: #fff;
+    color: #000;
+  }
+}
