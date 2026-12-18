@@ -2,36 +2,42 @@
 
 /* ==========================================================================
    GILDSPINE — Stay Gold
-   css/luxe-override.css  ·  Dark Luxury / Editorial Dark Fantasy
+   css/luxe-override.css  ·  Dark Editorial Luxury
 
-   Подключать ПОСЛЕ css/style.css:
+   Подключать ПОСЛЕ css/style.css на ВСЕХ страницах:
      <link rel="stylesheet" href="css/style.css">
      <link rel="stylesheet" href="css/luxe-override.css">
 
-   Идея: меньше «коробочек» и свечения, больше воздуха и типографики.
-   Золото — только как редкий акцент: заливка у главных кнопок и тонкая подсветка при наведении.
+   Перехватывает и стили страниц, и стили, которые создают JS-скрипты
+   (витрина соцсетей, рекламный хаб, календарь, паутина связей, 3D-вселенная,
+   читалка, плеер, модальные окна). Золото — только как редкий акцент.
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. ПАЛИТРА И ПЕРЕМЕННЫЕ
+   0. ПЕРЕМЕННЫЕ
    -------------------------------------------------------------------------- */
 :root {
-  --lx-bg: #050507;                       /* бархатный обсидиан */
-  --lx-card: #0B0B0F;                     /* матовый уголь для карточек и окон */
-  --lx-gold: #C5A059;                     /* приглушённое сусальное золото */
+  --lx-bg: #050507;                        /* глубокий обсидиан */
+  --lx-card: #0B0B0F;                      /* матовый графит */
+  --lx-card-a: rgba(11, 11, 15, 0.94);     /* графит с лёгкой прозрачностью */
+  --lx-backdrop: rgba(5, 5, 7, 0.94);      /* подложка модальных окон */
+  --lx-gold: #C5A059;                      /* сусальное золото */
+  --lx-gold-hover: #D1AE68;
   --lx-gold-soft: rgba(197, 160, 89, 0.45);
-  --lx-ivory: #EFECE6;                    /* тёплая слоновая кость */
-  --lx-ash: #85827C;                      /* графитово-пепельный */
-  --lx-hair: rgba(255, 255, 255, 0.08);   /* волосяная граница */
-  --lx-line: rgba(239, 236, 230, 0.22);   /* рамка второстепенных кнопок */
+  --lx-ivory: #EFECE6;                     /* тёплая слоновая кость */
+  --lx-ash: #86827A;                       /* подписи и второстепенный текст */
+  --lx-hair: rgba(255, 255, 255, 0.09);    /* архитектурная граница */
+  --lx-line: rgba(239, 236, 230, 0.2);     /* рамка второстепенных кнопок */
+  --lx-radius: 3px;
 
-  --lx-serif: 'Cormorant Garamond', 'Cormorant SC', Georgia, 'Times New Roman', serif;
-  --lx-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --lx-serif: 'Cormorant Garamond', Georgia, serif;
+  --lx-sans: 'Manrope', -apple-system, sans-serif;
   --lx-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --lx-section-y: 96px;
+  --lx-section-y: 88px;
+  --lx-card-pad: 32px;
 
-  /* Подмена распространённых переменных старого style.css (лишние имена безвредны) */
+  /* подмена частых переменных старого style.css */
   --bg: #050507;
   --bg-main: #050507;
   --bg-card: #0B0B0F;
@@ -45,538 +51,595 @@
   --accent: #C5A059;
   --text: #EFECE6;
   --text-main: #EFECE6;
-  --text-dim: #85827C;
-  --text-muted: #85827C;
-  --muted: #85827C;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-color: rgba(255, 255, 255, 0.08);
+  --text-dim: #86827A;
+  --text-muted: #86827A;
+  --muted: #86827A;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-color: rgba(255, 255, 255, 0.09);
 }
 
 /* --------------------------------------------------------------------------
-   2. БАЗА: фон, текст, шрифты
+   1. БАЗА: фон, текст, выделение
    -------------------------------------------------------------------------- */
-html {
-  background: var(--lx-bg);
-  -webkit-text-size-adjust: 100%;
+html,
+body {
+  background: #050507 !important;
+  background-image: none !important;
+  color: #EFECE6;
 }
 
 body {
-  background: var(--lx-bg);
-  color: var(--lx-ivory);
-  font-family: var(--lx-sans);
-  font-weight: 400;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
-p,
-li,
-a,
-label,
-nav,
-input,
-textarea,
-select,
-button,
-figcaption,
-blockquote,
-dd,
-dt,
-td,
-th {
-  font-family: var(--lx-sans);
-}
-
 ::selection {
   background: rgba(197, 160, 89, 0.35);
-  color: var(--lx-ivory);
+  color: #EFECE6;
 }
 
 hr {
-  border: 0;
+  border: 0 !important;
   height: 1px;
-  background: var(--lx-hair);
+  background: rgba(255, 255, 255, 0.09) !important;
 }
 
-/* Тонкая полоса прокрутки */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(197, 160, 89, 0.4) transparent;
+/* Никакого дешёвого свечения у текста — на всём сайте */
+html body *,
+html body *::before,
+html body *::after {
+  text-shadow: none !important;
 }
 
 /* --------------------------------------------------------------------------
-   3. ЗАГОЛОВКИ: Cormorant Garamond, крупно, с разрядкой
+   2. СКРОЛЛБАР: тонкий чёрно-золотой минимализм
    -------------------------------------------------------------------------- */
-h1,
-h2,
-h3,
-.hero-title,
-.section-title,
-.hero__title,
-.section__title,
-.page-title {
-  font-family: var(--lx-serif);
-  font-weight: 600;
-  color: var(--lx-ivory);
-  text-shadow: none;
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #C5A059 #050507;
 }
 
-h1,
-.hero-title,
-.hero__title,
-.page-title {
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050507;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3a3222;
+  border: 2px solid #050507;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #C5A059;
+}
+
+/* --------------------------------------------------------------------------
+   3. ШРИФТЫ: жёсткая иерархия
+   3.1 Manrope — основной текст, описания, кнопки, навигация, формы, окна
+   -------------------------------------------------------------------------- */
+body,
+p,
+li,
+a,
+button,
+input,
+select,
+textarea,
+label,
+span,
+div,
+small,
+nav,
+td,
+th,
+dd,
+dt,
+summary,
+figcaption,
+blockquote,
+[class*="modal"] *,
+[class*="card"] *,
+[class*="panel"] *,
+[class*="island"] *,
+[role="dialog"] *,
+form * {
+  font-family: 'Manrope', -apple-system, sans-serif !important;
+}
+
+/* 3.2 Cormorant Garamond — ВСЕ заголовки (более высокая специфичность, чем у правила выше) */
+html body h1,
+html body h2,
+html body h3,
+html body h4,
+html body .hero-title,
+html body .section-title,
+html body [class*="title"],
+html body [class*="header"] h1,
+html body [class*="header"] h2,
+html body .logo,
+html body [class*="logo"] {
+  font-family: 'Cormorant Garamond', Georgia, serif !important;
+  font-weight: 600;
+  color: #EFECE6;
+}
+
+/* 3.3 JetBrains Mono — ТОЛЬКО цифры, цены, таймеры, частоты, коды, теги и бейджи */
+html body [class*="timer"],
+html body [class*="timer"] *,
+html body [class*="count"],
+html body [class*="count"] *,
+html body [class*="price"],
+html body [class*="price"] *,
+html body [class*="code"],
+html body [class*="code"] *,
+html body [class*="tag"],
+html body [class*="tag"] *,
+html body [class*="badge"],
+html body [class*="badge"] *,
+html body [class*="freq"],
+html body [class*="freq"] *,
+html body code,
+html body pre,
+html body kbd,
+html body samp,
+html body time,
+html body .ec-cell b,
+html body .ec-date b,
+html body .ah-prices b,
+html body .ah-total b,
+html body .cd-num,
+html body .tl-node__num,
+html body .rfx-chip {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-weight: 500;
+}
+
+/* Терминал и ASCII-эффекты сохраняют свой моноширинный облик */
+html body .tm-overlay,
+html body .tm-overlay *,
+html body .gfx-eye,
+html body .gfx-rose {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. ТИПОГРАФИКА: крупные заголовки и комфортная строка
+   -------------------------------------------------------------------------- */
+html body h1,
+html body .hero-title,
+html body .hero__title,
+html body .page-title {
   font-size: clamp(2.8rem, 1.6rem + 4.6vw, 5.4rem);
   line-height: 1.12;
   letter-spacing: 0.06em;
   font-weight: 600;
 }
 
-h2,
-.section-title,
-.section__title {
+html body h2,
+html body .section-title,
+html body .section__title {
   font-size: clamp(2rem, 1.3rem + 2.8vw, 3.4rem);
   line-height: 1.12;
   letter-spacing: 0.06em;
+  font-weight: 600;
 }
 
-h3 {
-  font-size: clamp(1.3rem, 1.05rem + 1vw, 1.9rem);
+html body h3 {
+  font-size: clamp(1.35rem, 1.05rem + 1.1vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+html body h4 {
+  font-size: clamp(1.1rem, 1rem + .5vw, 1.4rem);
   line-height: 1.25;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
   font-weight: 600;
 }
 
-/* Малые заголовки — чистый Manrope «капителью» */
-h4,
-h5,
-h6 {
-  font-family: var(--lx-sans);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--lx-ash);
-  text-shadow: none;
+/* Заголовки внутри карточек и модальных окон — чуть скромнее, без разрядки на мелком кегле */
+html body [class*="card"] [class*="title"],
+html body [class*="modal"] [class*="title"],
+html body [role="dialog"] [class*="title"] {
+  letter-spacing: 0.04em;
+  line-height: 1.2;
 }
 
-/* Тонкая золотая «подпись» под заголовками секций вместо яркой линии */
-.section-title::after,
-.section__title::after {
-  content: "";
-  display: block;
-  width: 48px;
-  height: 1px;
-  margin-top: 1.1rem;
-  background: var(--lx-gold);
-  box-shadow: none;
-}
-
-/* --------------------------------------------------------------------------
-   4. ТЕКСТ: комфортная строка и межстрочный интервал
-   -------------------------------------------------------------------------- */
 p,
 li {
   line-height: 1.65;
-  color: var(--lx-ivory);
+  color: #EFECE6;
 }
 
 p {
   max-width: 68ch;
 }
 
-/* Центрированные тексты остаются по центру */
+/* Центрированные вводные тексты остаются по центру */
+[class*="head"] p,
+[class*="lead"],
+.hero p,
 .text-center p,
-.center p,
-.section__head p,
-.section-head p,
-[class*="head"] > p,
-[class*="__lead"],
-.hero p {
+.center p {
   margin-left: auto;
   margin-right: auto;
 }
 
+/* Второстепенный текст и подписи */
 small,
-.muted,
-.text-dim,
-.text-muted,
 figcaption,
-[class*="__desc"],
-[class*="__sub"],
-[class*="-desc"] {
-  color: var(--lx-ash);
+label,
+[class*="muted"],
+[class*="dim"],
+[class*="desc"],
+[class*="sub"]:not([class*="submit"]),
+[class*="lead"],
+[class*="note"],
+[class*="caption"],
+[class*="hint"],
+[class*="meta"] {
+  color: #86827A;
 }
 
 a {
   color: inherit;
   text-decoration: none;
-  transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+  transition: color .25s ease, border-color .25s ease, background-color .25s ease;
 }
 
 p a,
-li a,
-.prose a {
-  color: var(--lx-ivory);
-  border-bottom: 1px solid var(--lx-gold-soft);
+li a {
+  color: #EFECE6;
+  border-bottom: 1px solid rgba(197, 160, 89, 0.45);
 }
 
 p a:hover,
-li a:hover,
-.prose a:hover {
-  color: var(--lx-gold);
-  border-bottom-color: var(--lx-gold);
-}
-
-/* Золотой акцент в тексте — приглушённый */
-.gold,
-.text-gold,
-.accent,
-em.gold {
-  color: var(--lx-gold);
-  text-shadow: none;
-}
-
-/* --------------------------------------------------------------------------
-   5. МОНО-ШРИФТ — ТОЛЬКО для мелких технических деталей: бейджи, цифры, таймеры
-   -------------------------------------------------------------------------- */
-code,
-kbd,
-samp,
-pre,
-time,
-.mono,
-[data-mono],
-[class*="badge"],
-[class*="timer"],
-[class*="countdown"],
-[class*="-num"],
-[class*="__num"],
-[class*="stat"] b,
-.cd-num,
-.cd-lab,
-.ec-cell b,
-.ec-cell span,
-.ec-date b,
-.ec-tag,
-.tl-node__num,
-.ah-total b,
-.l3d-zone__num,
-.rfx-chip {
-  font-family: var(--lx-mono) !important;
-  letter-spacing: 0.08em;
-}
-
-/* --------------------------------------------------------------------------
-   6. ОТСТУПЫ МЕЖДУ СЕКЦИЯМИ: больше воздуха
-   -------------------------------------------------------------------------- */
-:where(main > section, .section, .ec, .tl, .lw):not(.hero):not([class*="hero"]) {
-  padding-top: var(--lx-section-y);
-  padding-bottom: var(--lx-section-y);
-}
-
-/* Подзаголовки секций получают больше пространства под собой */
-.section__head,
-.section-head,
-.ec__head,
-.lw__head,
-.tl__head {
-  margin-bottom: clamp(2.4rem, 4vw, 3.6rem);
-}
-
-/* --------------------------------------------------------------------------
-   7. ШАПКА И ПОДВАЛ: без «коробок», только волосяные линии
-   -------------------------------------------------------------------------- */
-.site-header,
-header.site-header {
-  background: rgba(5, 5, 7, 0.88);
-  border-bottom: 1px solid var(--lx-hair);
-  box-shadow: none;
-}
-
-.site-header nav a,
-.nav a,
-.nav-link {
-  font-family: var(--lx-sans);
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  color: var(--lx-ash);
-}
-
-.site-header nav a:hover,
-.nav a:hover,
-.nav-link:hover,
-.site-header nav a[aria-current="page"],
-.nav-link.is-active {
-  color: var(--lx-ivory);
-}
-
-.logo {
-  font-family: var(--lx-serif);
-  font-weight: 700;
-  letter-spacing: 0.28em;
-  color: var(--lx-ivory);
-  text-shadow: none;
-}
-
-.site-footer,
-footer {
-  background: var(--lx-bg);
-  border-top: 1px solid var(--lx-hair);
-  box-shadow: none;
-}
-
-.site-footer a {
-  color: var(--lx-ash);
-}
-
-.site-footer a:hover {
-  color: var(--lx-gold);
-}
-
-/* --------------------------------------------------------------------------
-   8. КАРТОЧКИ, ПАНЕЛИ, ОКНА: матовый уголь + волосяная граница
-      (убираем жёлтые рамки, градиенты и свечение со второстепенных блоков)
-   -------------------------------------------------------------------------- */
-.card,
-.panel,
-.box,
-.glass,
-.info-block,
-.series-card,
-.char-card,
-.abyss-card,
-.track-card,
-.faq__item,
-details,
-[class$="-card"],
-[class*="__card"],
-.ec-card,
-.ec-next,
-.tl__card,
-.lw__card,
-.sh-card,
-.dv-card,
-.ah-card,
-.ah-t,
-.ah-form,
-.ah-legal,
-.rfx-panel,
-.mp-module {
-  background-color: var(--lx-card) !important;
-  background-image: none !important;
-  border: 1px solid var(--lx-hair) !important;
-  border-radius: 4px !important;
-  box-shadow: 0 28px 56px -32px rgba(0, 0, 0, 0.75) !important;
-  transition: border-color 0.35s ease, transform 0.35s ease;
-}
-
-/* Левые цветные «планки» превращаем в тонкую линию */
-.ec-card,
-.ec-next,
-.tl__card,
-.lw__card {
-  border-left-width: 1px !important;
-}
-
-.ec-next::before,
-.tl__card::before,
-.tl__card::after {
-  display: none !important;
-}
-
-/* Подсветка приглушённым золотом — только при наведении / фокусе */
-.card:hover,
-.panel:hover,
-.series-card:hover,
-.char-card:hover,
-.abyss-card:hover,
-.track-card:hover,
-[class$="-card"]:hover,
-[class*="__card"]:hover,
-.ec-card:hover,
-.sh-card:hover,
-.dv-card:hover,
-.ah-card:hover,
-.ah-t:hover,
-.card:focus-within,
-.series-card:focus-visible,
-.sh-card:focus-visible,
-.dv-card:focus-visible {
-  border-color: rgba(197, 160, 89, 0.45) !important;
-  box-shadow: 0 28px 56px -32px rgba(0, 0, 0, 0.75) !important;
-}
-
-/* Описания, списки и текстовые блоки — без рамок и жёлтых полос */
-blockquote,
-.note,
-.callout,
-[class*="__note"],
-[class*="__text"],
-[class*="__desc"] {
-  background: transparent;
-  box-shadow: none;
+li a:hover {
+  color: #C5A059;
+  border-bottom-color: #C5A059;
 }
 
 blockquote {
   margin-left: 0;
   padding-left: 1.4rem;
   border: 0;
-  border-left: 1px solid var(--lx-gold-soft);
-  font-family: var(--lx-serif);
-  font-size: 1.25em;
-  font-style: italic;
-  color: var(--lx-ivory);
-}
-
-ul,
-ol {
-  border: 0;
-}
-
-/* Окна и модальные панели */
-.modal,
-[role="dialog"],
-.sg-win,
-.dv-win,
-.sh-win,
-.ah-win,
-.si-win,
-.ny-win {
-  background-color: var(--lx-card) !important;
-  background-image: none !important;
-  border: 1px solid var(--lx-hair) !important;
-  border-radius: 4px !important;
-  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9) !important;
-}
-
-.modal-backdrop,
-.sg-modal,
-.dv-modal,
-.sh-modal,
-.ah-modal,
-.si-modal,
-.ny-modal {
-  background: rgba(5, 5, 7, 0.9) !important;
+  border-left: 1px solid rgba(197, 160, 89, 0.45);
+  background: transparent;
+  box-shadow: none;
 }
 
 /* --------------------------------------------------------------------------
-   9. КНОПКИ: заливка золотом только у главных, остальные — строгие
+   5. ОТСТУПЫ СЕКЦИЙ: больше воздуха
    -------------------------------------------------------------------------- */
-
-/* Второстепенные (по умолчанию): прозрачный фон, светлая рамка, малый радиус */
-.btn,
-.button,
-a.btn,
-button.btn,
-.btn--ghost,
-.btn-secondary,
-.btn--secondary,
-.btn--lg,
-.ec-btn,
-.ec-pill,
-.mp-pill,
-.mp-btn,
-.rfx-btn,
-.sg-doc__d,
-.lang button,
-[data-set-lang] {
-  font-family: var(--lx-sans) !important;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  color: var(--lx-ivory) !important;
-  background: transparent !important;
-  background-image: none !important;
-  border: 1px solid var(--lx-line) !important;
-  border-radius: 2px !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-  transition: border-color 0.3s ease, color 0.3s ease, background-color 0.3s ease;
+html body main > section:not(.hero):not([class*="hero"]),
+html body section.section,
+html body .section:not([class*="__"]):not([class*="hero"]),
+html body .ec,
+html body .tl,
+html body .lw,
+html body .cd {
+  padding-top: 88px;
+  padding-bottom: 88px;
 }
 
-.btn:hover,
-.button:hover,
-.btn--ghost:hover,
-.btn-secondary:hover,
-.btn--lg:hover,
-.ec-btn:hover,
-.ec-pill:hover,
-.mp-pill:hover,
-.mp-btn:hover,
-.rfx-btn:hover,
-.lang button:hover,
-[data-set-lang]:hover {
-  border-color: var(--lx-gold-soft) !important;
-  color: var(--lx-gold) !important;
+html body [class*="head"]:is(header, div):not(.site-header):not([class*="header"]) {
+  margin-bottom: clamp(2.2rem, 4vw, 3.4rem);
+}
+
+/* --------------------------------------------------------------------------
+   6. ПЕРЕХВАТ ВСТРОЕННЫХ СТИЛЕЙ (inline): убираем жёлтые рамки и кислотные тени
+   -------------------------------------------------------------------------- */
+html body [style*="#c9a227" i],
+html body [style*="#ffd700" i],
+html body [style*="c9a227" i],
+html body [style*="ffd700" i],
+html body [style*="201, 162, 39"],
+html body [style*="201,162,39"],
+html body [style*="255, 215, 0"],
+html body [style*="255,215,0"] {
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  outline-color: rgba(255, 255, 255, 0.09);
+}
+
+/* --------------------------------------------------------------------------
+   7. КАРТОЧКИ, ПАНЕЛИ, ФОРМЫ, СЛОТЫ, ЭЛЕМЕНТЫ СПИСКОВ: матовый графит, строгие грани
+   (BEM-потомки вроде __title и card-t не оформляются как отдельные «коробки»)
+   -------------------------------------------------------------------------- */
+html body .card,
+html body [class*="card"]:not([class*="__"]):not([class*="card-"]):not([class*="card_"]),
+html body [class*="panel"]:not([class*="__"]),
+html body [class*="slot"]:not([class*="__"]),
+html body [class*="box"]:not([class*="__"]):not(.sg-box):not([class*="check"]):not([class*="radio"]),
+html body [class*="item"]:not([class*="__"]):not(header *):not(nav *):not(footer *),
+html body [class*="module"]:not([class*="__"]),
+html body [class*="island"]:not([class*="__"]),
+html body form:not(header *):not(nav *):not(footer *),
+html body .ec-next,
+html body .tl__card,
+html body .lw__card,
+html body .ah-vip,
+html body .ah-t,
+html body .ah-form,
+html body .ah-legal,
+html body .sg-legal,
+html body .sg-doc,
+html body .rfx-panel {
+  background-color: rgba(11, 11, 15, 0.94) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  transition: border-color .35s ease;
+}
+
+/* Внутренние отступы настоящих карточек */
+html body .card,
+html body article[class*="card"]:not([class*="__"]):not([class*="card-"]),
+html body .series-card,
+html body .char-card,
+html body .abyss-card,
+html body .track-card,
+html body .ec-card,
+html body .ec-next,
+html body .tl__card,
+html body .lw__card,
+html body .ah-card,
+html body .ah-t,
+html body .ah-form,
+html body .ah-vip,
+html body .sh-card,
+html body .dv-card {
+  padding: 32px;
+}
+
+/* Левые цветные «планки» и фоновые наливки карточек — убираем */
+html body .ec-next::before,
+html body .ec-next::after,
+html body .tl__card::before,
+html body .tl__card::after {
+  display: none !important;
+}
+
+/* Подсветка — только при наведении и фокусе, приглушённым золотом */
+html body .card:hover,
+html body [class*="card"]:not([class*="__"]):not([class*="card-"]):not([class*="card_"]):hover,
+html body .ec-card:hover,
+html body .ah-t:hover,
+html body [class*="item"]:not([class*="__"]):not(header *):not(nav *):not(footer *):hover,
+html body .card:focus-within,
+html body .sh-card:focus-visible,
+html body .dv-card:focus-visible {
+  border-color: rgba(197, 160, 89, 0.45) !important;
+}
+
+/* Мелкие вложенные «ячейки» — строгие и спокойные */
+html body [class*="cell"],
+html body [class*="chip"],
+html body [class*="badge"],
+html body .ah-prices li,
+html body .lw__li,
+html body .ec-date {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+
+html body [class*="chip"],
+html body [class*="badge"] {
+  color: #C5A059 !important;
+}
+
+/* Окна и модальные панели */
+html body [role="dialog"]:not(.tm-window),
+html body dialog,
+html body .sg-win,
+html body .dv-win,
+html body .sh-win,
+html body .ah-win,
+html body .si-win,
+html body .ny-win,
+html body .mp-win {
+  background-color: #0B0B0F !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 3px !important;
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9) !important;
+}
+
+html body [class*="modal"]:not(.tm-overlay):not([class*="__"]),
+html body [class*="overlay"]:not(.tm-overlay):not([class*="__"]) {
+  background-color: rgba(5, 5, 7, 0.94) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Поля и рамки для холстов, плееров и картинок */
+html body .lw__field,
+html body .l3d-stage,
+html body .gfx-chl__box,
+html body .ah-media,
+html body .sg-media,
+html body .si-media,
+html body .mp-stage,
+html body .mp-slot,
+html body .mp-islot {
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. РАДИУСЫ: строгие грани вместо «таблеток» (круглые значки остаются круглыми)
+   -------------------------------------------------------------------------- */
+html body input:not([type="checkbox"]):not([type="radio"]),
+html body select,
+html body textarea,
+html body button:not(.sg-x):not(.dv-x):not(.sh-x):not(.si-x):not(.ah-x):not(.ny-x),
+html body [class*="btn"],
+html body [class*="pill"],
+html body [class*="tab"]:not([class*="table"]),
+html body [role="button"],
+html body [class*="media"]:not([class*="__"]) {
+  border-radius: 3px !important;
+}
+
+/* --------------------------------------------------------------------------
+   9. КНОПКИ
+   9.1 Второстепенные: прозрачный фон, тонкая светлая рамка
+   -------------------------------------------------------------------------- */
+html body button:not(.tm-overlay *),
+html body input[type="button"],
+html body [role="button"],
+html body a[class*="btn"],
+html body a[class*="button"],
+html body [class*="btn"],
+html body [class*="pill"],
+html body .ec-pill,
+html body .mp-pill,
+html body .rfx-btn,
+html body .ah-tab,
+html body .lang button,
+html body [data-set-lang] {
+  background: transparent !important;
+  background-image: none !important;
+  color: #EFECE6 !important;
+  border: 1px solid rgba(239, 236, 230, 0.2) !important;
+  box-shadow: none !important;
+  letter-spacing: 0.08em;
+  transition: border-color .3s ease, color .3s ease, background-color .3s ease;
+}
+
+html body button:not(.tm-overlay *):hover,
+html body [role="button"]:hover,
+html body a[class*="btn"]:hover,
+html body [class*="btn"]:hover,
+html body [class*="pill"]:hover,
+html body .ec-pill:hover,
+html body .mp-pill:hover,
+html body .rfx-btn:hover,
+html body .ah-tab:hover,
+html body .lang button:hover,
+html body [data-set-lang]:hover {
+  border-color: rgba(197, 160, 89, 0.45) !important;
+  color: #C5A059 !important;
   background: transparent !important;
   box-shadow: none !important;
   transform: none;
 }
 
-/* Активное состояние переключателей — тонкая золотая линия, а не жёлтая заливка */
-.lang button[aria-pressed="true"],
-[data-set-lang][aria-pressed="true"],
-.ec-pill[aria-pressed="true"],
-.mp-pill[aria-selected="true"] {
-  border-color: var(--lx-gold) !important;
-  color: var(--lx-gold) !important;
+/* Выбранное состояние переключателей: тонкая золотая линия вместо жёлтой заливки */
+html body button[aria-pressed="true"],
+html body button[aria-selected="true"],
+html body [role="tab"][aria-selected="true"],
+html body .is-active:is(button, a, [class*="btn"], [class*="pill"], [class*="tab"]) {
+  border-color: #C5A059 !important;
+  color: #C5A059 !important;
   background: rgba(197, 160, 89, 0.06) !important;
 }
 
-/* Главные целевые кнопки: единственное место со сплошной золотой заливкой */
-.btn-primary,
-.btn--primary,
-.cta-primary,
-.btn.primary,
-.sg-go,
-.sh-go,
-.dv-copy,
-.ec-btn--go,
-.ah-btn:not(.ah-btn--ghost),
-.cd-cta,
-.ny-stay {
-  font-family: var(--lx-sans) !important;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #050507 !important;
-  background: var(--lx-gold) !important;
-  background-image: none !important;
-  border: 1px solid var(--lx-gold) !important;
-  border-radius: 2px !important;
+/* Круглые кнопки закрытия — строгие и тихие */
+html body .sg-x,
+html body .dv-x,
+html body .sh-x,
+html body .si-x,
+html body .ah-x,
+html body .ny-x,
+html body .mp-ib {
+  background: transparent !important;
+  color: #EFECE6 !important;
+  border: 1px solid rgba(239, 236, 230, 0.2) !important;
   box-shadow: none !important;
-  text-shadow: none !important;
-  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
-.btn-primary:hover,
-.btn--primary:hover,
-.cta-primary:hover,
-.btn.primary:hover,
-.sg-go:not(:disabled):hover,
-.sh-go:hover,
-.dv-copy:hover,
-.ec-btn--go:hover,
-.ah-btn:not(.ah-btn--ghost):hover,
-.cd-cta:hover,
-.ny-stay:hover {
-  background: #D2B06C !important;
-  border-color: #D2B06C !important;
+/* 9.2 Главные кнопки действия: сплошное сусальное золото */
+html body button[type="submit"],
+html body input[type="submit"],
+html body .btn-primary,
+html body .btn--primary,
+html body .cta-primary,
+html body .btn.primary,
+html body [class*="cta-primary"],
+html body [class*="btn-gold"],
+html body [class*="btn--gold"],
+html body .sg-go:not(:disabled),
+html body .sh-go,
+html body .si-go,
+html body .dv-copy,
+html body .ec-btn--go,
+html body .ah-btn:not(.ah-btn--ghost),
+html body .cd-cta,
+html body .ny-stay {
+  background: #C5A059 !important;
+  background-image: none !important;
   color: #050507 !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body button[type="submit"]:hover,
+html body input[type="submit"]:hover,
+html body .btn-primary:hover,
+html body .btn--primary:hover,
+html body .cta-primary:hover,
+html body .btn.primary:hover,
+html body [class*="cta-primary"]:hover,
+html body .sg-go:not(:disabled):hover,
+html body .sh-go:hover,
+html body .si-go:hover,
+html body .dv-copy:hover,
+html body .ec-btn--go:hover,
+html body .ah-btn:not(.ah-btn--ghost):hover,
+html body .cd-cta:hover,
+html body .ny-stay:hover {
+  background: #D1AE68 !important;
+  color: #050507 !important;
+  border: none !important;
   box-shadow: none !important;
   transform: none !important;
 }
 
-.sg-go:disabled {
+/* Заблокированная главная кнопка (шлюз соцсетей до согласия) */
+html body .sg-go:disabled {
   background: transparent !important;
-  color: var(--lx-ash) !important;
-  border-color: var(--lx-hair) !important;
+  color: #86827A !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
   opacity: 1 !important;
   filter: none !important;
 }
 
-/* Доступность: тонкое, но заметное кольцо фокуса */
+/* Чекбокс согласия: остаётся читаемым (отмечен — золото) */
+html body .sg-box {
+  background: #0B0B0F !important;
+  border: 1px solid rgba(239, 236, 230, 0.3) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+
+html body .sg-check input:checked + .sg-box {
+  background: #C5A059 !important;
+  border-color: #C5A059 !important;
+}
+
+/* Фокус: тонкое, но заметное кольцо */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -584,146 +647,178 @@ textarea:focus-visible,
 select:focus-visible,
 summary:focus-visible,
 [tabindex]:focus-visible {
-  outline: 1px solid var(--lx-gold);
-  outline-offset: 4px;
+  outline: 1px solid #C5A059 !important;
+  outline-offset: 4px !important;
 }
 
 /* --------------------------------------------------------------------------
-   10. ФОРМЫ
+   10. ПОЛЯ ВВОДА
    -------------------------------------------------------------------------- */
-input,
-textarea,
-select,
-.ah-i {
-  font-family: var(--lx-sans) !important;
-  color: var(--lx-ivory);
-  background: var(--lx-card);
-  border: 1px solid var(--lx-hair) !important;
-  border-radius: 2px !important;
+html body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html body select,
+html body textarea {
+  background: #0B0B0F !important;
+  color: #EFECE6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
   box-shadow: none !important;
-  transition: border-color 0.3s ease;
+  transition: border-color .3s ease;
 }
 
-input:focus,
-textarea:focus,
-select:focus,
-.ah-i:focus {
-  border-color: var(--lx-gold-soft) !important;
-  outline: none;
+html body input:not([type="checkbox"]):not([type="radio"]):focus,
+html body select:focus,
+html body textarea:focus {
+  border-color: rgba(197, 160, 89, 0.45) !important;
+  outline: none !important;
   box-shadow: none !important;
 }
 
-input::placeholder,
-textarea::placeholder {
-  color: var(--lx-ash);
+html body input::placeholder,
+html body textarea::placeholder {
+  color: #86827A;
   opacity: 1;
 }
 
-label,
-.ah-l {
-  color: var(--lx-ash);
-  font-weight: 500;
-  letter-spacing: 0.08em;
+html body input[type="checkbox"],
+html body input[type="radio"] {
+  accent-color: #C5A059;
 }
 
 /* --------------------------------------------------------------------------
-   11. МОДУЛИ СКРИПТОВ: основной текст — Manrope, акценты — приглушённое золото
+   11. ШАПКА, НАВИГАЦИЯ, ПОДВАЛ: только тонкие линии
    -------------------------------------------------------------------------- */
-.ec,
-.tl,
-.lw,
-.cd,
-.dv,
-.sh,
-.ah,
-.rfx-panel,
-.sg-win,
-.si-win,
-.dv-win,
-.sh-win,
-.ah-win,
-.ny-win,
-.mp-module {
-  font-family: var(--lx-sans) !important;
-  color: var(--lx-ivory);
-}
-
-.ec__title,
-.tl__title,
-.lw__title,
-.cd__title,
-.ah-title,
-.ec-next__title,
-.tl__ctitle,
-.lw__name,
-.dv__title,
-.sh__title,
-.sg-title,
-.ny-title {
-  font-family: var(--lx-serif) !important;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  line-height: 1.12;
-  text-shadow: none !important;
-  color: var(--lx-ivory);
-}
-
-.ec__eyebrow,
-.tl__eyebrow,
-.lw__eyebrow,
-.cd__eyebrow,
-.ah-eyebrow {
-  font-family: var(--lx-sans) !important;
-  font-weight: 600;
-  letter-spacing: 0.3em;
-  color: var(--lx-ash) !important;
-  text-shadow: none !important;
-}
-
-.ec__sub,
-.tl__subtitle,
-.lw__sub,
-.ah-sub {
-  color: var(--lx-gold) !important;
-  text-shadow: none !important;
-}
-
-/* Цветные «свечения» вокруг иконок, медальонов и значков выключаем */
-.dv-coin,
-.sh-medal,
-.ec-cell,
-.ec-date,
-.ec-tag,
-.tl-node__dot,
-.ny-btn {
+html body .site-header,
+html body header.site-header {
+  background: rgba(5, 5, 7, 0.9) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
   box-shadow: none !important;
-  text-shadow: none !important;
 }
 
-/* Прогресс-бары, линии и разделители — тонкие и спокойные */
-.rfx-progress i {
-  background: var(--lx-gold) !important;
+html body .site-header nav a,
+html body .nav a,
+html body .nav-link {
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: #86827A;
+}
+
+html body .site-header nav a:hover,
+html body .nav a:hover,
+html body .nav-link:hover,
+html body .site-header nav a[aria-current="page"],
+html body .nav-link.is-active {
+  color: #EFECE6;
+}
+
+html body .site-footer,
+html body footer {
+  background: #050507 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
   box-shadow: none !important;
+}
+
+html body .site-footer a {
+  color: #86827A;
+}
+
+html body .site-footer a:hover {
+  color: #C5A059;
 }
 
 /* --------------------------------------------------------------------------
-   12. ТЕЛЕФОНЫ: меньше отступов, тот же ритм
+   12. ДИНАМИЧЕСКИЕ МОДУЛИ: свечения, медальоны, прогресс — тихие и строгие
+   -------------------------------------------------------------------------- */
+html body .dv-coin,
+html body .sh-medal,
+html body .ec-cell,
+html body .tl-node__dot,
+html body .mp-play,
+html body [class*="glow"],
+html body [class*="shadow"] {
+  box-shadow: none !important;
+}
+
+html body .rfx-progress i {
+  background: #C5A059 !important;
+  box-shadow: none !important;
+}
+
+html body .ny-btn,
+html body .ny-snow {
+  box-shadow: none !important;
+}
+
+/* Акцентные заголовки модулей — сусальное золото, без свечения */
+html body .ec__sub,
+html body .tl__subtitle,
+html body .lw__sub,
+html body .ah-sub {
+  color: #C5A059 !important;
+}
+
+html body .ec__eyebrow,
+html body .tl__eyebrow,
+html body .lw__eyebrow,
+html body .cd__eyebrow,
+html body .ah-eyebrow {
+  color: #86827A !important;
+  letter-spacing: 0.3em;
+  font-weight: 600;
+}
+
+/* Золотой текст в тексте страниц — приглушённый */
+html body .gold,
+html body .text-gold,
+html body .accent {
+  color: #C5A059;
+}
+
+/* --------------------------------------------------------------------------
+   13. ТЕЛЕФОНЫ: тот же ритм, меньше отступов
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
   :root {
-    --lx-section-y: 64px;
+    --lx-section-y: 56px;
+    --lx-card-pad: 24px;
   }
 
-  h1,
-  .hero-title,
-  .hero__title,
-  .page-title {
-    letter-spacing: 0.04em;
+  html body main > section:not(.hero):not([class*="hero"]),
+  html body section.section,
+  html body .section:not([class*="__"]):not([class*="hero"]),
+  html body .ec,
+  html body .tl,
+  html body .lw,
+  html body .cd {
+    padding-top: 56px;
+    padding-bottom: 56px;
   }
 
-  h2,
-  .section-title,
-  .section__title {
+  html body .card,
+  html body article[class*="card"]:not([class*="__"]):not([class*="card-"]),
+  html body .series-card,
+  html body .char-card,
+  html body .abyss-card,
+  html body .track-card,
+  html body .ec-card,
+  html body .ec-next,
+  html body .tl__card,
+  html body .lw__card,
+  html body .ah-card,
+  html body .ah-t,
+  html body .ah-form,
+  html body .ah-vip,
+  html body .sh-card,
+  html body .dv-card {
+    padding: 24px;
+  }
+
+  html body h1,
+  html body .hero-title,
+  html body .hero__title,
+  html body .page-title,
+  html body h2,
+  html body .section-title,
+  html body .section__title {
     letter-spacing: 0.04em;
   }
 
@@ -733,12 +828,12 @@ label,
 }
 
 /* --------------------------------------------------------------------------
-   13. ПЕЧАТЬ
+   14. ПЕЧАТЬ
    -------------------------------------------------------------------------- */
 @media print {
   html,
   body {
-    background: #fff;
-    color: #000;
+    background: #fff !important;
+    color: #000 !important;
   }
 }
