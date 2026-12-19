@@ -294,23 +294,27 @@
   };
 })();
 
-// Автоперевод пункта меню "Реклама" при смене языка RU/EN
+// Железный автоперевод пункта меню "Реклама" при смене языка RU/EN
 (function() {
   function syncAdsNavLang() {
-    var lang = localStorage.getItem('gildspine_lang') || localStorage.getItem('lang') || 'ru';
-    var links = document.querySelectorAll('a[href="partners.html"]');
-    links.forEach(function(link) {
+    var htmlLang = (document.documentElement.getAttribute('lang') || '').toLowerCase();
+    var activeBtn = document.querySelector('.lang-btn.active, [data-lang].active, [data-set-lang].active');
+    var btnLang = activeBtn ? (activeBtn.textContent || '').trim().toLowerCase() : '';
+    var isEn = (htmlLang === 'en' || btnLang === 'en');
+
+    document.querySelectorAll('a[href="partners.html"]').forEach(function(link) {
       if (link.closest('header') || link.classList.contains('nav-link')) {
-        link.textContent = (lang === 'en') ? 'ADS' : 'РЕКЛАМА';
+        link.textContent = isEn ? 'ADS' : 'РЕКЛАМА';
       } else {
-        link.textContent = (lang === 'en') ? 'Advertising & Partnership' : 'Реклама и партнёрство';
+        link.textContent = isEn ? 'Advertising & Partnership' : 'Реклама и партнёрство';
       }
     });
   }
+
   document.addEventListener('DOMContentLoaded', syncAdsNavLang);
-  document.addEventListener('click', function(e) {
-    if (e.target && (e.target.hasAttribute('data-lang') || e.target.closest('[data-lang]') || e.target.hasAttribute('data-set-lang'))) {
-      setTimeout(syncAdsNavLang, 50);
-    }
+  window.addEventListener('load', syncAdsNavLang);
+  document.addEventListener('click', function() {
+    setTimeout(syncAdsNavLang, 40);
+    setTimeout(syncAdsNavLang, 200);
   });
 })();
