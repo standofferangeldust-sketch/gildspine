@@ -293,3 +293,24 @@
     supported: SUPPORTED.slice()
   };
 })();
+
+// Автоперевод пункта меню "Реклама" при смене языка RU/EN
+(function() {
+  function syncAdsNavLang() {
+    var lang = localStorage.getItem('gildspine_lang') || localStorage.getItem('lang') || 'ru';
+    var links = document.querySelectorAll('a[href="partners.html"]');
+    links.forEach(function(link) {
+      if (link.closest('header') || link.classList.contains('nav-link')) {
+        link.textContent = (lang === 'en') ? 'ADS' : 'РЕКЛАМА';
+      } else {
+        link.textContent = (lang === 'en') ? 'Advertising & Partnership' : 'Реклама и партнёрство';
+      }
+    });
+  }
+  document.addEventListener('DOMContentLoaded', syncAdsNavLang);
+  document.addEventListener('click', function(e) {
+    if (e.target && (e.target.hasAttribute('data-lang') || e.target.closest('[data-lang]') || e.target.hasAttribute('data-set-lang'))) {
+      setTimeout(syncAdsNavLang, 50);
+    }
+  });
+})();
