@@ -1,15 +1,15 @@
 /* ==========================================================================
    GILDSPINE — Stay Gold
-   js/ads-hub.js  ·  «БИРЖА КОНТРАКТОВ» — рекламный и партнёрский хаб
+   js/ads-hub.js  ·  Прайс-лист услуг и бриф-калькулятор (partners.html → #ads-hub-root)
 
-   Рендерится в <div id="ads-hub-root"></div> (partners.html):
-     • переключатель рынка: РОССИЯ (РФ / RUB) и ВЕСЬ МИР (WORLD / USD);
-     • витрина активных контрактов: VIP-баннер, карточки, строки;
-       в РФ у каждой рекламы видны «Реклама», erid и рекламодатель, в мире — только «AD»;
-     • тарифы и форматы с ценами (₽ или $) на 7 / 14 / 30 дней;
-     • подробный бриф и калькулятор заявки; в РФ — блок маркировки erid / ИНН;
-     • окно с готовым брифом: отправка в Telegram, на Email или копирование;
-     • юридический дисклеймер (РФ — ФЗ-38 «О рекламе», мир — стандартный отказ от ответственности).
+   • Вкладки рынка: ВЕСЬ МИР ($) — открыта по умолчанию — и РОССИЯ (₽).
+     URL-параметры: ?market=ru | world, ?slot=vip | card | integration | collab, якорь #brief —
+     выбранный слот подставляется в бриф, страница прокручивается к форме.
+   • Прайс-лист: рамки-тарифы с ценой за 1 день (для Мира цены заметно выше).
+   • Бриф-калькулятор: любое число дней (быстрые кнопки 7 / 14 / 30 + своё поле), способ оплаты,
+     подробные поля; для РФ — блок маркировки erid. Итог пересчитывается в реальном времени.
+   • Окно с готовым брифом: отправка в Telegram, на Email или копирование.
+   • Юридический дисклеймер: РФ — ФЗ-38 «О рекламе» и erid, мир — стандартный отказ от ответственности.
    Язык RU / EN — из localStorage («gildspine-lang» / «gildspine_lang» / «lang»).
 
    Подключение:  <script src="js/ads-hub.js"></script>
@@ -24,69 +24,64 @@ var ADS_HUB_CONFIG = {
   contactTelegram: 'ваш_ник_без_собачки',     // ник в Telegram БЕЗ символа @
   contactEmail: 'ваша_почта@example.com',     // почта для заявок
 
-  // Сроки размещения (дни). Цены в tariffs ниже должны быть заданы для каждого срока.
-  terms: [7, 14, 30],
+  // Способы оплаты по рынкам (в мире — только криптовалюта)
+  paymentMethods: {
+    world: ['Криптовалюта (USDT TRC-20 / TON / BTC / SOL)'],
+    ru: ['По реквизитам / СБП (РФ)', 'Криптовалюта (USDT TRC-20 / TON / BTC / SOL)']
+  },
 
-  /* ТАРИФЫ. Цены: ru — в рублях (RUB), world — в долларах (USD).
-     id: 'vip' | 'card' | 'line' (менять нельзя — по ним скрипт различает формат). */
-  tariffs: [
+  /* УСЛУГИ (рамки-тарифы).
+     pricePerDayUsd — цена за 1 день в долларах для ВСЕГО МИРА (намеренно заметно выше:
+                      примерно в 2 раза больше, чем эквивалент рублёвой цены по курсу ≈ 90 ₽/$);
+     pricePerDayRub — цена за 1 день в рублях для РФ.
+     isPopular: true — рамка выделяется золотом и получает метку «ПОПУЛЯРНОЕ».
+     id (vip | card | integration | collab) менять нельзя: по нему работают ссылки ?slot=… */
+  services: [
     {
       id: 'vip',
-      nameRu: 'ВЕРХНИЙ УРОВЕНЬ', nameEn: 'TOP TIER',
-      formatRu: 'VIP-баннер', formatEn: 'VIP banner',
-      descRu: 'Крупная карточка с обложкой 16:9 в самом верху витрины: заголовок, описание и кнопка. Максимум внимания.',
-      descEn: 'A large card with a 16:9 cover at the very top of the showcase: title, description and a button. Maximum attention.',
-      prices: {
-        ru: { 7: 15000, 14: 27000, 30: 50000 },
-        world: { 7: 150, 14: 270, 30: 500 }
-      }
+      titleRu: 'VIP-слот на Главной', titleEn: 'VIP Slot on the Home Page',
+      badgeRu: 'ТОП', badgeEn: 'TOP',
+      descRu: 'Крупный закреплённый слот в самом верху главной страницы — первое, что видит каждый посетитель.',
+      descEn: 'A large pinned slot at the very top of the home page — the first thing every visitor sees.',
+      pricePerDayUsd: 69, pricePerDayRub: 3000,
+      featuresRu: ['Закреплённый баннер 16:9 над сеткой партнёров', 'Заголовок, описание и кнопка перехода', 'Первый экран главной страницы', 'Маркировка по требованиям рынка'],
+      featuresEn: ['A pinned 16:9 banner above the partner grid', 'Headline, description and a link button', 'The first screen of the home page', 'Labelling in line with the market rules'],
+      isPopular: false
     },
     {
       id: 'card',
-      nameRu: 'СИГНАЛ КВАРТАЛОВ', nameEn: 'SIGNAL OF THE QUARTERS',
-      formatRu: 'Карточка', formatEn: 'Card',
-      descRu: 'Стандартная карточка в сетке партнёров: обложка, короткий текст и ссылка.',
-      descEn: 'A standard card in the partner grid: a cover, a short text and a link.',
-      prices: {
-        ru: { 7: 6000, 14: 11000, 30: 20000 },
-        world: { 7: 60, 14: 110, 30: 200 }
-      }
+      titleRu: 'Карточка партнёра на Главной', titleEn: 'Partner Card on the Home Page',
+      badgeRu: 'СЕТКА', badgeEn: 'GRID',
+      descRu: 'Аккуратная карточка в сетке партнёров на главной: обложка, короткий текст и ссылка.',
+      descEn: 'A neat card in the partner grid on the home page: a cover, a short text and a link.',
+      pricePerDayUsd: 29, pricePerDayRub: 1200,
+      featuresRu: ['Обложка, заголовок и краткое описание', 'Ссылка на ваш проект или канал', 'Постоянное место в сетке на весь срок', 'Лучшее соотношение цены и охвата'],
+      featuresEn: ['A cover, a headline and a short description', 'A link to your project or channel', 'A permanent place in the grid for the whole term', 'The best balance of price and reach'],
+      isPopular: true
     },
     {
-      id: 'line',
-      nameRu: 'ИМПУЛЬС ЭФИРА', nameEn: 'PULSE OF THE AIR',
-      formatRu: 'Строка', formatEn: 'Line',
-      descRu: 'Текстовый анонс с золотой меткой — быстрый и недорогой способ напомнить о себе.',
-      descEn: 'A text announcement with a golden tag — a quick and affordable way to make yourself known.',
-      prices: {
-        ru: { 7: 2500, 14: 4500, 30: 8000 },
-        world: { 7: 25, 14: 45, 30: 80 }
-      }
+      id: 'integration',
+      titleRu: 'Нативная интеграция / Упоминание', titleEn: 'Native Integration / Mention',
+      badgeRu: 'ЛОР', badgeEn: 'LORE',
+      descRu: 'Упоминание или интеграция в материалы и лор проекта — бережно, в стилистике вселенной, без грубой рекламы.',
+      descEn: 'A mention or integration in the project’s materials and lore — tactfully, in the style of the universe, with no crude advertising.',
+      pricePerDayUsd: 89, pricePerDayRub: 4000,
+      featuresRu: ['Текст пишется в стиле проекта', 'Размещение в материалах и на страницах вселенной', 'Согласование формулировок до выхода', 'Максимальное доверие аудитории'],
+      featuresEn: ['The text is written in the project’s style', 'Placement in the materials and on the universe pages', 'Wording approved before publication', 'The highest trust of the audience'],
+      isPopular: false
+    },
+    {
+      id: 'collab',
+      titleRu: 'Спецпроект / Коллаборация', titleEn: 'Special Project / Collaboration',
+      badgeRu: 'ИНДИВИДУАЛЬНО', badgeEn: 'CUSTOM',
+      descRu: 'Индивидуальный формат продвижения: совместный релиз, акция, тематическая неделя. Расчёт ниже — предварительный.',
+      descEn: 'An individual promotion format: a joint release, a campaign, a themed week. The calculation below is preliminary.',
+      pricePerDayUsd: 149, pricePerDayRub: 7000,
+      featuresRu: ['Формат придумываем вместе', 'Несколько площадок и форматов сразу', 'Личный менеджер проекта', 'Итоговая стоимость согласуется индивидуально'],
+      featuresEn: ['We design the format together', 'Several platforms and formats at once', 'A personal project manager', 'The final price is agreed individually'],
+      isPopular: false
     }
-  ],
-
-  /* АКТИВНЫЕ РЕКЛАМЫ.
-     slot: 'vip' | 'card' | 'line'; isFree: true — показывается «СВОБОДНЫЙ СЛОТ / AVAILABLE SLOT».
-     Чтобы занять слот: поставьте isFree: false и заполните поля.
-       РФ (ru): title, desc, image, url, erid, advertiser (ИНН / наименование рекламодателя по закону РФ).
-       Мир (world): title, desc, image, url (БЕЗ erid и ИНН).
-     Пример занятого слота в РФ:
-       { slot: 'card', isFree: false, title: 'Название', desc: 'Короткое описание.',
-         image: 'assets/images/ads/brand.jpg', url: 'https://example.com',
-         erid: '2VtzqwP3xxx', advertiser: 'ООО «Пример», ИНН 7700000000' }
-     Чтобы добавить строку «ИМПУЛЬС ЭФИРА», добавьте объект со slot: 'line'. */
-  activeAds: {
-    ru: [
-      { slot: 'vip', isFree: true, title: '', desc: '', image: '', url: '', erid: '', advertiser: '' },
-      { slot: 'card', isFree: true, title: '', desc: '', image: '', url: '', erid: '', advertiser: '' },
-      { slot: 'card', isFree: true, title: '', desc: '', image: '', url: '', erid: '', advertiser: '' }
-    ],
-    world: [
-      { slot: 'vip', isFree: true, title: '', desc: '', image: '', url: '' },
-      { slot: 'card', isFree: true, title: '', desc: '', image: '', url: '' },
-      { slot: 'card', isFree: true, title: '', desc: '', image: '', url: '' }
-    ]
-  }
+  ]
 };
 
 (function () {
@@ -99,79 +94,70 @@ var ADS_HUB_CONFIG = {
   var html = doc.documentElement;
   var CFG = ADS_HUB_CONFIG;
   var LANG_KEYS = ['gildspine-lang', 'gildspine_lang', 'lang'];
+  var QUICK_DAYS = [7, 14, 30];
+  var MAX_DAYS = 99999;
 
   /* ==========================================================================
      ТЕКСТЫ (RU / EN)
      ========================================================================== */
   var TXT = {
     ru: {
-      eyebrow: '// РЕКЛАМНЫЙ ХАБ', title: 'БИРЖА КОНТРАКТОВ', sub: 'ADS HUB',
-      lead: 'Партнёрства, реклама и размещения во вселенной GILDSPINE. Выберите рынок, формат и срок — и отправьте готовый бриф.',
-      tabRu: '🇷🇺 РОССИЯ (РФ / RUB)', tabWorld: '🌐 ВЕСЬ МИР (WORLD / USD)', tabs: 'Рынок размещения',
-      s1: 'АКТИВНЫЕ КОНТРАКТЫ // PARTNER SHOWCASE',
-      free: 'СВОБОДНЫЙ СЛОТ / AVAILABLE SLOT', freeText: 'Здесь может быть ваш проект. Оформите заявку — и слот ваш.', take: 'ЗАНЯТЬ СЛОТ',
-      open: 'ПЕРЕЙТИ →', adRu: 'Реклама', advertiser: 'Рекламодатель', missing: 'не указан',
-      s2: 'ТАРИФЫ И ФОРМАТЫ', days: 'дн.', order: 'ЗАКАЗАТЬ', priceNote: 'Цены указаны в {cur}.',
-      s3: 'ПОДРОБНЫЙ БРИФ И КАЛЬКУЛЯТОР ЗАЯВКИ',
-      fMarket: 'Рынок размещения', mRu: 'РФ (RUB)', mWorld: 'Весь мир (USD)',
-      fFormat: 'Формат слота', fTerm: 'Срок размещения', fStart: 'Желаемая дата старта размещения',
-      fProject: 'Название проекта / бренда / трека / книги', fCategory: 'Категория объекта рекламы',
+      eyebrow: 'РЕКЛАМА И ПАРТНЁРСТВО', title: 'ПРАЙС-ЛИСТ УСЛУГ', sub: 'ADS HUB',
+      lead: 'Выберите рынок, услугу и срок — расчёт пересчитывается сразу. Затем заполните бриф и отправьте заявку.',
+      tabWorld: '🌐 ВЕСЬ МИР (WORLD / $)', tabRu: '🇷🇺 РОССИЯ (РФ / ₽)', tabs: 'Рынок размещения',
+      s1: 'ПРАЙС-ЛИСТ', perDay: 'за 1 день', choose: 'ВЫБРАТЬ ТАРИФ → К БРИФУ', popular: 'ПОПУЛЯРНОЕ', priceNote: 'Цены указаны за 1 день размещения в {cur}.',
+      s2: 'БРИФ-КАЛЬКУЛЯТОР', fService: 'Услуга', fPay: 'Способ оплаты', payOnly: 'Для рынка «Весь мир» доступна только криптовалюта.',
+      fTerm: 'Срок размещения', days: 'дн.', fCustom: 'Своё количество дней (любое: 1, 11, 111, 1111...)', fCustomPh: 'например, 45',
+      total: 'ИТОГО', totalCalc: '{days} дн. × {price} = {sum}', totalPrelim: 'Предварительный расчёт — итог согласуется индивидуально.',
+      fStart: 'Желаемая дата старта', fProject: 'Название проекта / бренда', fCategory: 'Категория',
       cMusic: 'Музыка', cBook: 'Книга', cGames: 'Игры', cBrand: 'Бренд', cChannel: 'Канал', cOther: 'Другое',
-      fUrl: 'Целевая ссылка перехода (URL)', fAdTitle: 'Рекламное объявление: заголовок', fAdDesc: 'Рекламное объявление: краткое описание для карточки',
-      fCreative: 'Ссылка на креатив / обложку (Google Drive / Яндекс Диск / Dropbox) — необязательно',
-      fPerson: 'Контактное лицо', fTg: '@Telegram заказчика', fEmail: 'Email заказчика',
-      marking: 'МАРКИРОВКА РЕКЛАМЫ (ТОЛЬКО РФ)', eridHave: '1. Токен erid уже есть', eridNeed: '2. Требуется оформление токена erid в ОРД',
+      fUrl: 'Целевая ссылка перехода (URL)', fText: 'Текст / описание для размещения', fCreative: 'Ссылка на креатив / медиа (Google Drive / Яндекс Диск / Dropbox) — необязательно',
+      fPerson: 'Ваше имя', fTg: '@Telegram', fEmail: 'Email', fComments: 'Комментарии и пожелания',
+      marking: 'МАРКИРОВКА РЕКЛАМЫ (ТОЛЬКО РФ)', eridHave: 'Уже есть токен erid', eridNeed: 'Требуется оформление erid в ОРД',
       eridToken: 'Токен erid', advHave: 'ИНН / наименование рекламодателя', advNeed: 'ИНН / ФИО ИП или наименование ООО',
       eridNote: 'Без токена erid и данных рекламодателя реклама для российской аудитории не размещается.',
-      fComments: 'Дополнительные пожелания и комментарии', total: 'ИТОГО К ОПЛАТЕ', totalFor: '{fmt} · {term} дн.',
-      btnBrief: 'СФОРМИРОВАТЬ БРИФ-ЗАЯВКУ', fix: 'Проверьте выделенные поля.',
-      eReq: 'Заполните это поле', eUrl: 'Укажите корректную ссылку (https://…)', eMail: 'Укажите корректный email',
+      make: 'СФОРМИРОВАТЬ ЗАЯВКУ', fix: 'Проверьте выделенные поля.',
+      eReq: 'Заполните это поле', eUrl: 'Укажите корректную ссылку (https://…)', eMail: 'Укажите корректный email', eDays: 'Введите число дней от 1 до {max}',
       modalTitle: 'БРИФ-ЗАЯВКА', close: 'Закрыть', toTg: 'ОТПРАВИТЬ В TELEGRAM', toMail: 'ОТПРАВИТЬ НА ПОЧТУ (EMAIL)',
-      copy: 'СКОПИРОВАТЬ ВЕСЬ БРИФ', copied: '✓ СКОПИРОВАНО', copyFail: 'Выделите текст и скопируйте вручную',
+      copy: 'СКОПИРОВАТЬ БРИФ', copied: '✓ СКОПИРОВАНО', copyFail: 'Выделите текст и скопируйте вручную',
       tgLong: 'Бриф длинный: он скопирован в буфер — вставьте его в открывшийся чат.',
-      s5: 'ЮРИДИЧЕСКИЙ ДИСКЛЕЙМЕР',
-      legal: 'Размещение рекламы для российской аудитории осуществляется в соответствии с Федеральным законом от 13.03.2006 № 38-ФЗ «О рекламе», ' +
+      s3: 'ЮРИДИЧЕСКИЙ ДИСКЛЕЙМЕР',
+      legalRu: 'Размещение рекламы для российской аудитории осуществляется в соответствии с Федеральным законом от 13.03.2006 № 38-ФЗ «О рекламе», ' +
         'включая требования к маркировке интернет-рекламы (токен erid) и передаче сведений в ЕРИР через оператора рекламных данных. ' +
         'Ответственность за достоверность рекламы, получение токена erid и своевременную передачу сведений несёт рекламодатель. ' +
-        'Площадка GILDSPINE вправе отказать в размещении, если реклама не промаркирована или нарушает закон. ' +
-        'Рекламные материалы не являются публичной офертой. Условия и стоимость подтверждаются отдельно.',
-      legalW: 'The advertiser is solely responsible for the content, accuracy and legality of the advertisement in every jurisdiction in which it is shown. ' +
-        'GILDSPINE does not endorse advertised products or services and is not liable for any loss, damage or claim arising from their use ' +
-        'or from third-party websites. GILDSPINE may refuse or remove any placement at its sole discretion. Prices and terms are confirmed separately and are not a public offer.'
+        'Площадка вправе отказать в размещении, если реклама не промаркирована или нарушает закон. Прайс-лист не является публичной офертой: условия и стоимость подтверждаются отдельно.',
+      legalWorld: 'The advertiser is solely responsible for the content, accuracy and legality of the advertisement in every jurisdiction in which it is shown. ' +
+        'GILDSPINE does not endorse advertised products or services and is not liable for any loss, damage or claim arising from their use or from third-party websites. ' +
+        'GILDSPINE may refuse or remove any placement at its sole discretion. The price list is not a public offer: prices and terms are confirmed separately.'
     },
     en: {
-      eyebrow: '// ADS HUB', title: 'CONTRACT EXCHANGE', sub: 'ADS HUB',
-      lead: 'Partnerships, advertising and placements in the GILDSPINE universe. Pick a market, a format and a term — and send a ready brief.',
-      tabRu: '🇷🇺 RUSSIA (RF / RUB)', tabWorld: '🌐 WORLD (WORLD / USD)', tabs: 'Placement market',
-      s1: 'PARTNER SHOWCASE // ACTIVE CONTRACTS',
-      free: 'AVAILABLE SLOT / СВОБОДНЫЙ СЛОТ', freeText: 'Your project could be here. Send a request and the slot is yours.', take: 'BOOK THIS SLOT',
-      open: 'OPEN →', adRu: 'Advertisement', advertiser: 'Advertiser', missing: 'not specified',
-      s2: 'RATES & FORMATS', days: 'd', order: 'ORDER', priceNote: 'Prices are in {cur}.',
-      s3: 'DETAILED BRIEF & ORDER CALCULATOR',
-      fMarket: 'Placement market', mRu: 'Russia (RUB)', mWorld: 'World (USD)',
-      fFormat: 'Slot format', fTerm: 'Placement term', fStart: 'Desired start date',
-      fProject: 'Project / brand / track / book name', fCategory: 'Category of the advertised object',
+      eyebrow: 'ADVERTISING & PARTNERSHIP', title: 'PRICE LIST OF SERVICES', sub: 'ADS HUB',
+      lead: 'Choose a market, a service and a term — the calculation updates instantly. Then fill in the brief and send the request.',
+      tabWorld: '🌐 WORLD (WORLD / $)', tabRu: '🇷🇺 RUSSIA (RF / ₽)', tabs: 'Placement market',
+      s1: 'PRICE LIST', perDay: 'per 1 day', choose: 'CHOOSE THIS PLAN → TO THE BRIEF', popular: 'POPULAR', priceNote: 'Prices are per 1 day of placement in {cur}.',
+      s2: 'BRIEF CALCULATOR', fService: 'Service', fPay: 'Payment method', payOnly: 'Only cryptocurrency is available for the World market.',
+      fTerm: 'Placement term', days: 'd', fCustom: 'Your own number of days (any: 1, 11, 111, 1111...)', fCustomPh: 'e.g. 45',
+      total: 'TOTAL', totalCalc: '{days} d × {price} = {sum}', totalPrelim: 'A preliminary calculation — the final price is agreed individually.',
+      fStart: 'Desired start date', fProject: 'Project / brand name', fCategory: 'Category',
       cMusic: 'Music', cBook: 'Book', cGames: 'Games', cBrand: 'Brand', cChannel: 'Channel', cOther: 'Other',
-      fUrl: 'Target link (URL)', fAdTitle: 'Advertisement: headline', fAdDesc: 'Advertisement: short description for the card',
-      fCreative: 'Link to the creative / cover (Google Drive / Yandex Disk / Dropbox) — optional',
-      fPerson: 'Contact person', fTg: 'Customer @Telegram', fEmail: 'Customer email',
-      marking: 'ADVERTISING LABELLING (RUSSIA ONLY)', eridHave: '1. I already have an erid token', eridNeed: '2. An erid token must be obtained via an ORD',
+      fUrl: 'Target link (URL)', fText: 'Text / description for the placement', fCreative: 'Link to the creative / media (Google Drive / Yandex Disk / Dropbox) — optional',
+      fPerson: 'Your name', fTg: '@Telegram', fEmail: 'Email', fComments: 'Comments and wishes',
+      marking: 'ADVERTISING LABELLING (RUSSIA ONLY)', eridHave: 'I already have an erid token', eridNeed: 'An erid token must be obtained via an ORD',
       eridToken: 'erid token', advHave: 'Tax ID / name of the advertiser', advNeed: 'Tax ID / name of the sole proprietor or company',
       eridNote: 'Without an erid token and advertiser details, advertising for a Russian audience is not placed.',
-      fComments: 'Additional wishes and comments', total: 'TOTAL', totalFor: '{fmt} · {term} d',
-      btnBrief: 'GENERATE THE BRIEF', fix: 'Please check the highlighted fields.',
-      eReq: 'Please fill in this field', eUrl: 'Enter a valid link (https://…)', eMail: 'Enter a valid email',
+      make: 'GENERATE THE REQUEST', fix: 'Please check the highlighted fields.',
+      eReq: 'Please fill in this field', eUrl: 'Enter a valid link (https://…)', eMail: 'Enter a valid email', eDays: 'Enter a number of days from 1 to {max}',
       modalTitle: 'BRIEF', close: 'Close', toTg: 'SEND TO TELEGRAM', toMail: 'SEND BY EMAIL',
-      copy: 'COPY THE WHOLE BRIEF', copied: '✓ COPIED', copyFail: 'Select the text and copy it manually',
+      copy: 'COPY THE BRIEF', copied: '✓ COPIED', copyFail: 'Select the text and copy it manually',
       tgLong: 'The brief is long: it was copied to the clipboard — paste it into the chat that just opened.',
-      s5: 'LEGAL DISCLAIMER',
-      legal: 'Advertising for a Russian audience is placed in accordance with Federal Law No. 38-FZ of 13 March 2006 “On Advertising”, ' +
+      s3: 'LEGAL DISCLAIMER',
+      legalRu: 'Advertising for a Russian audience is placed in accordance with Federal Law No. 38-FZ of 13 March 2006 “On Advertising”, ' +
         'including the requirements to label online advertising (erid token) and to report data to the ERIR through an advertising data operator. ' +
         'The advertiser is responsible for the accuracy of the advertisement, for obtaining the erid token and for timely reporting. ' +
-        'GILDSPINE may refuse a placement if the advertisement is not labelled or breaks the law. Advertising materials are not a public offer. Terms and prices are confirmed separately.',
-      legalW: 'The advertiser is solely responsible for the content, accuracy and legality of the advertisement in every jurisdiction in which it is shown. ' +
-        'GILDSPINE does not endorse advertised products or services and is not liable for any loss, damage or claim arising from their use ' +
-        'or from third-party websites. GILDSPINE may refuse or remove any placement at its sole discretion. Prices and terms are confirmed separately and are not a public offer.'
+        'The platform may refuse a placement if the advertisement is not labelled or breaks the law. The price list is not a public offer: prices and terms are confirmed separately.',
+      legalWorld: 'The advertiser is solely responsible for the content, accuracy and legality of the advertisement in every jurisdiction in which it is shown. ' +
+        'GILDSPINE does not endorse advertised products or services and is not liable for any loss, damage or claim arising from their use or from third-party websites. ' +
+        'GILDSPINE may refuse or remove any placement at its sole discretion. The price list is not a public offer: prices and terms are confirmed separately.'
     }
   };
 
@@ -188,7 +174,13 @@ var ADS_HUB_CONFIG = {
     return (html.getAttribute('lang') || '').toLowerCase().slice(0, 2) === 'en' ? 'en' : 'ru';
   }
 
-  function t(k) { var p = TXT[lang()] || TXT.ru; return p[k] !== undefined ? p[k] : k; }
+  function t(k, vars) {
+    var s = (TXT[lang()] || TXT.ru)[k];
+    if (s === undefined) s = k;
+    if (vars) Object.keys(vars).forEach(function (n) { s = s.replace('{' + n + '}', vars[n]); });
+    return s;
+  }
+
   function L(ru, en) { return lang() === 'en' ? en : ru; }
   function pick(o, ruKey, enKey) { return lang() === 'en' ? (o[enKey] || o[ruKey] || '') : (o[ruKey] || o[enKey] || ''); }
   function pad(n) { return n < 10 ? '0' + n : String(n); }
@@ -200,22 +192,18 @@ var ADS_HUB_CONFIG = {
     return n;
   }
 
-  function tariff(id) {
-    for (var i = 0; i < CFG.tariffs.length; i++) if (CFG.tariffs[i].id === id) return CFG.tariffs[i];
-    return CFG.tariffs[0];
+  function svc(id) {
+    for (var i = 0; i < CFG.services.length; i++) if (CFG.services[i].id === id) return CFG.services[i];
+    return CFG.services[0];
   }
 
-  function priceOf(id, market, term) {
-    var p = tariff(id).prices[market];
-    return p ? (p[term] || 0) : 0;
+  function priceDay(s, market) { return market === 'ru' ? s.pricePerDayRub : s.pricePerDayUsd; }
+
+  function num(n) {
+    try { return new Intl.NumberFormat(lang() === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 2 }).format(n); } catch (e) { return String(n); }
   }
 
-  function money(n, market) {
-    var s = '';
-    try { s = new Intl.NumberFormat(lang() === 'ru' ? 'ru-RU' : 'en-US').format(n); } catch (e) { s = String(n); }
-    return market === 'ru' ? s + ' ₽' : '$' + s;
-  }
-
+  function money(n, market) { return market === 'ru' ? num(n) + ' ₽' : '$' + num(n); }
   function isUrl(v) { return /^https?:\/\/[^\s]+\.[^\s]+$/i.test(String(v || '').trim()); }
   function isEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim()); }
 
@@ -242,312 +230,237 @@ var ADS_HUB_CONFIG = {
   }
 
   /* ==========================================================================
-     СТИЛИ (лёгкие: без blur на телефонах)
+     СТИЛИ (родной стиль сайта: #0a0a0f, золото #c9a227, багровый #8b0000, JetBrains Mono)
      ========================================================================== */
   var CSS = [
-    ".ah{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#d9cfa8;padding:clamp(1.6rem,4vw,3rem) 0}",
-    '.ah *{box-sizing:border-box}',
-    '.ah [hidden]{display:none!important}',
-    '.ah-head{text-align:center;margin-bottom:1.6rem}',
-    '.ah-eyebrow{margin:0 0 .6rem;font-size:.7rem;font-weight:500;letter-spacing:.3em;color:#7b2cbf;text-shadow:0 0 12px rgba(123,44,191,.7)}',
-    ".ah-title{margin:0;font-family:'Cinzel','Cormorant SC',Georgia,serif;font-size:clamp(1.6rem,1rem + 2.6vw,2.8rem);font-weight:700;letter-spacing:.14em;line-height:1.25;color:#e9e6df;text-shadow:0 0 28px rgba(201,162,39,.3)}",
-    '.ah-sub{margin:.5rem 0 0;font-size:.78rem;font-weight:600;letter-spacing:.34em;color:#ffd700;text-shadow:0 0 14px rgba(255,215,0,.45)}',
-    '.ah-lead{max-width:64ch;margin:1rem auto 0;font-size:.88rem;line-height:1.7;color:#a09eae}',
+    "#ads-hub-root,#ads-hub-root *,.hb-veil,.hb-veil *{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important}",
+    "#ads-hub-root .hb-ttl,.hb-veil .hb-ttl{font-family:'Cinzel','Cormorant SC',Georgia,serif!important}",
+    '#ads-hub-root{display:block;width:100%}',
+    '#ads-hub-root .hb{color:#d9cfa8;padding:clamp(1.6rem,4vw,3rem) 0}',
+    '#ads-hub-root .hb *,.hb-veil *{box-sizing:border-box}',
+    '#ads-hub-root .hb [hidden]{display:none!important}',
+    '#ads-hub-root .hb p{max-width:none}',
 
-    /* вкладки рынка */
-    '.ah-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;margin:0 0 2.2rem}',
-    '.ah-tab{min-height:46px;padding:0 1.3rem;font:inherit;font-size:.76rem;font-weight:800;letter-spacing:.06em;color:#e6c457;cursor:pointer;background:rgba(10,10,15,.8);',
-    'border:1px solid rgba(201,162,39,.45);border-radius:999px;transition:background .25s,color .25s,border-color .25s,box-shadow .3s;-webkit-tap-highlight-color:transparent}',
-    '.ah-tab:hover{border-color:#e6c457;color:#fff0b8}',
-    '.ah-tab[aria-selected="true"]{color:#0a0a0f;border-color:#fff0b8;background:linear-gradient(135deg,#fff0b8,#e6c457 50%,#c9a227);box-shadow:0 0 22px rgba(201,162,39,.45)}',
-    '.ah-tab:focus-visible,.ah-btn:focus-visible,.ah-i:focus-visible,.ah-x:focus-visible{outline:2px solid #e6c457;outline-offset:3px}',
+    /* заголовок */
+    '#ads-hub-root .hb-head{text-align:center;margin-bottom:1.6rem}',
+    '#ads-hub-root .hb-eyebrow{margin:0 0 .6rem;font-size:.7rem;font-weight:500;letter-spacing:.3em;color:#a45ee0}',
+    '#ads-hub-root .hb-h1{margin:0;font-size:clamp(1.6rem,1rem + 2.6vw,2.8rem);font-weight:700;letter-spacing:.14em;line-height:1.25;color:#e9e6df}',
+    '#ads-hub-root .hb-sub{margin:.5rem 0 0;font-size:.78rem;font-weight:600;letter-spacing:.34em;color:#c9a227}',
+    '#ads-hub-root .hb-lead{max-width:64ch;margin:1rem auto 0!important;font-size:.88rem;line-height:1.7;color:#a09eae}',
 
-    '.ah-sec{margin:0 0 clamp(2.2rem,5vw,3.4rem)}',
-    '.ah-h2{margin:0 0 1.2rem;font-size:.8rem;font-weight:800;letter-spacing:.26em;color:#e6c457;text-shadow:0 0 12px rgba(201,162,39,.4)}',
-    '.ah-h2::after{content:"";display:block;width:56px;height:2px;margin-top:.6rem;border-radius:2px;background:linear-gradient(90deg,#c9a227,transparent)}',
+    /* переключатель рынка */
+    '#ads-hub-root .hb-mkts{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;margin:0 0 2.2rem}',
+    '#ads-hub-root .hb-mk{min-height:46px;padding:0 1.3rem;font-size:.76rem;font-weight:800;letter-spacing:.06em;color:#c9a227!important;cursor:pointer;background:rgba(10,10,15,.85)!important;',
+    'border:1px solid rgba(201,162,39,.5)!important;border-radius:3px!important;box-shadow:none!important;transition:background .25s,color .25s,border-color .25s;-webkit-tap-highlight-color:transparent}',
+    '#ads-hub-root .hb-mk:hover{border-color:#e6c457!important;color:#fff0b8!important}',
+    '#ads-hub-root .hb-mk[aria-selected="true"]{color:#0a0a0f!important;border-color:#fff0b8!important;background:linear-gradient(135deg,#fff0b8,#e6c457 50%,#c9a227)!important}',
+    '#ads-hub-root .hb-mk:focus-visible,#ads-hub-root .hb-go:focus-visible,#ads-hub-root .hb-alt:focus-visible,#ads-hub-root .hb-d:focus-visible,#ads-hub-root .hb-i:focus-visible,.hb-veil button:focus-visible{outline:2px solid #e6c457!important;outline-offset:3px!important}',
 
-    /* витрина */
-    '.ah-media{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0a0a0f;border:1px solid rgba(201,162,39,.45);flex-shrink:0}',
-    '.ah-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}',
-    '.ah-ph{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:.4rem;padding:.6rem;text-align:center;color:#c9a227;',
-    'background:radial-gradient(70% 90% at 50% 0%,rgba(201,162,39,.12),transparent 70%),radial-gradient(60% 80% at 90% 100%,rgba(139,0,0,.22),transparent 70%),#0a0a0f}',
-    '.ah-ph i{position:absolute;width:20px;height:20px;border:3px solid #c9a227}',
-    '.ah-ph i:nth-child(1){left:10px;top:10px;border-right:0;border-bottom:0;border-top-left-radius:6px}',
-    '.ah-ph i:nth-child(2){right:10px;top:10px;border-left:0;border-bottom:0;border-top-right-radius:6px}',
-    '.ah-ph i:nth-child(3){left:10px;bottom:10px;border-right:0;border-top:0;border-bottom-left-radius:6px}',
-    '.ah-ph i:nth-child(4){right:10px;bottom:10px;border-left:0;border-top:0;border-bottom-right-radius:6px}',
-    '.ah-ph b{font-size:.82rem;letter-spacing:.16em}',
-    '.ah-ph span{font-size:.6rem;letter-spacing:.24em;color:#8d8670}',
+    '#ads-hub-root .hb-sec{margin:0 0 clamp(2.4rem,5vw,3.6rem)}',
+    '#ads-hub-root .hb-h2{margin:0 0 1.3rem;font-size:.82rem;font-weight:800;letter-spacing:.26em;color:#e6c457}',
+    '#ads-hub-root .hb-h2::after{content:"";display:block;width:56px;height:2px;margin-top:.6rem;background:linear-gradient(90deg,#c9a227,transparent)}',
 
-    '.ah-vip{display:grid;grid-template-columns:1fr;gap:1.1rem;padding:1rem;margin-bottom:1rem;border-radius:20px;border:1px solid rgba(255,215,0,.5);',
-    'background:linear-gradient(135deg,rgba(255,215,0,.08),rgba(14,13,20,.95) 55%),#0e0d14;box-shadow:0 16px 44px rgba(0,0,0,.5),0 0 30px rgba(255,215,0,.1)}',
-    '@media (min-width:860px){.ah-vip{grid-template-columns:1.15fr 1fr;align-items:center;padding:1.2rem}}',
-    '.ah-body{display:flex;flex-direction:column;gap:.7rem;min-width:0}',
-    '.ah-tier{align-self:flex-start;padding:.2rem .7rem;font-size:.58rem;font-weight:800;letter-spacing:.2em;color:#0a0a0f;border-radius:999px;background:linear-gradient(135deg,#fff6d6,#ffd700)}',
-    ".ah-card-t{margin:0;font-family:'Cinzel','Cormorant SC',Georgia,serif;font-size:clamp(1.1rem,.95rem + .9vw,1.55rem);font-weight:700;letter-spacing:.06em;line-height:1.3;color:#f1ece0;overflow-wrap:anywhere}",
-    '.ah-card-d{margin:0;font-size:.84rem;line-height:1.7;color:#cfc8ae}',
-    '.ah-mark{display:flex;flex-wrap:wrap;gap:.3rem .7rem;align-items:center;font-size:.62rem;letter-spacing:.04em;color:#8d8670}',
-    '.ah-ad{padding:.1rem .5rem;font-size:.58rem;font-weight:800;letter-spacing:.14em;color:#0a0a0f;border-radius:5px;background:#c9a227}',
-    '.ah-erid{color:#e6c457}.ah-erid.is-miss{color:#ff6a6a}',
-    '.ah-grid{display:grid;gap:.9rem;grid-template-columns:repeat(2,minmax(0,1fr))}',
-    '@media (max-width:560px){.ah-grid{grid-template-columns:1fr}}',
-    '@media (min-width:1000px){.ah-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}',
-    '.ah-card{display:flex;flex-direction:column;gap:.8rem;padding:.9rem;border-radius:16px;border:1px solid rgba(201,162,39,.3);background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(14,13,20,.95) 55%)}',
-    '.ah-lines{display:flex;flex-direction:column;gap:.6rem;margin-top:1rem}',
-    '.ah-line{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .9rem;padding:.8rem 1rem;border-radius:12px;border:1px solid rgba(201,162,39,.3);border-left:3px solid #ffd700;background:rgba(14,13,20,.9)}',
-    '.ah-line .ah-card-t{font-size:.9rem;letter-spacing:.04em}',
+    /* рамки-тарифы */
+    '#ads-hub-root .hb-plans{display:grid;gap:1rem;grid-template-columns:1fr}',
+    '@media (min-width:700px){#ads-hub-root .hb-plans{grid-template-columns:repeat(2,minmax(0,1fr))}}',
+    '@media (min-width:1180px){#ads-hub-root .hb-plans{grid-template-columns:repeat(4,minmax(0,1fr))}}',
+    '#ads-hub-root .hb-plan{position:relative;display:flex;flex-direction:column;gap:.85rem;padding:1.5rem 1.3rem 1.3rem;min-width:0;',
+    'background:linear-gradient(160deg,rgba(201,162,39,.08),#0e0d14 55%)!important;border:1px solid rgba(201,162,39,.38)!important;border-radius:6px!important;',
+    'box-shadow:none!important;transition:border-color .3s,transform .3s}',
+    '@media (hover:hover){#ads-hub-root .hb-plan:hover{border-color:#e6c457!important;transform:translateY(-3px)}}',
+    '#ads-hub-root .hb-plan.is-pop{border-color:#c9a227!important;box-shadow:0 0 28px rgba(201,162,39,.16)!important}',
+    '#ads-hub-root .hb-plan.is-sel{border-color:#ffd700!important}',
+    '#ads-hub-root .hb-pop{position:absolute;top:-1px;right:14px;padding:.25rem .7rem;font-size:.58rem;font-weight:800;letter-spacing:.16em;color:#0a0a0f;border-radius:0 0 4px 4px;background:linear-gradient(135deg,#fff0b8,#c9a227)}',
+    '#ads-hub-root .hb-ribbon{align-self:flex-start;padding:.2rem .65rem;font-size:.6rem;font-weight:800;letter-spacing:.2em;color:#c9a227;border:1px solid rgba(201,162,39,.55);border-radius:2px}',
+    '#ads-hub-root .hb-plan h3{margin:0;font-size:1.05rem;font-weight:700;letter-spacing:.06em;line-height:1.3;color:#f1e6bb;overflow-wrap:anywhere}',
+    '#ads-hub-root .hb-plan .hb-pd{margin:0;font-size:.78rem;line-height:1.65;color:#a09eae}',
+    '#ads-hub-root .hb-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .5rem;margin:.2rem 0;padding:.8rem 0;border-top:1px solid rgba(201,162,39,.25);border-bottom:1px solid rgba(201,162,39,.25)}',
+    '#ads-hub-root .hb-price b{font-size:clamp(1.6rem,1.2rem + 1vw,2.1rem);font-weight:800;line-height:1;color:#ffd700}',
+    '#ads-hub-root .hb-price span{font-size:.68rem;letter-spacing:.08em;color:#8d8670}',
+    '#ads-hub-root .hb-feat{margin:0;padding:0;list-style:none;display:grid;gap:.5rem;flex:1 1 auto}',
+    '#ads-hub-root .hb-feat li{position:relative;padding-left:1.3rem;font-size:.76rem;line-height:1.55;color:#cfc8ae}',
+    '#ads-hub-root .hb-feat li::before{content:"◈";position:absolute;left:0;top:0;font-size:.72rem;color:#c9a227}',
+    '#ads-hub-root .hb-note{margin:.9rem 0 0;font-size:.64rem;line-height:1.6;color:#8d8670}',
 
-    '.ah-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 1.2rem;font:inherit;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-decoration:none;cursor:pointer;',
-    'color:#0a0a0f;border:1px solid #fff0b8;border-radius:12px;background:linear-gradient(135deg,#fff0b8,#e6c457 50%,#c9a227);box-shadow:0 0 18px rgba(201,162,39,.35);transition:transform .25s,box-shadow .3s}',
-    '.ah-btn:active{transform:scale(.98)}',
-    '@media (hover:hover){.ah-btn:hover{transform:translateY(-2px);box-shadow:0 0 28px rgba(201,162,39,.7)}}',
-    '.ah-btn--ghost{color:#e6c457;background:rgba(10,10,15,.8);border-color:rgba(201,162,39,.55);box-shadow:none}',
-    '.ah-btn--big{min-height:56px;font-size:.82rem}',
-    '.ah-self{align-self:flex-start}',
-
-    /* тарифы */
-    '.ah-tar{display:grid;gap:1rem;grid-template-columns:1fr}',
-    '@media (min-width:860px){.ah-tar{grid-template-columns:repeat(3,minmax(0,1fr))}}',
-    '.ah-t{display:flex;flex-direction:column;gap:.7rem;padding:1.2rem;border-radius:18px;border:1px solid rgba(201,162,39,.35);background:linear-gradient(160deg,rgba(201,162,39,.07),rgba(14,13,20,.95) 55%)}',
-    '.ah-t--vip{border-color:rgba(255,215,0,.6);box-shadow:0 0 26px rgba(255,215,0,.12)}',
-    '.ah-t h3{margin:0;font-size:1rem;font-weight:800;letter-spacing:.12em;color:#f1e6bb}',
-    '.ah-t .ah-fmt{font-size:.64rem;font-weight:700;letter-spacing:.2em;color:#c9a227}',
-    '.ah-t p{margin:0;font-size:.78rem;line-height:1.65;color:#a09eae}',
-    '.ah-prices{margin:.3rem 0;padding:0;list-style:none;display:grid;gap:.4rem}',
-    '.ah-prices li{display:flex;justify-content:space-between;gap:.6rem;padding:.5rem .7rem;font-size:.8rem;border-radius:9px;background:rgba(10,10,15,.7);border:1px solid rgba(201,162,39,.25)}',
-    '.ah-prices b{color:#ffd700;font-variant-numeric:tabular-nums}',
-    '.ah-note{margin:.8rem 0 0;font-size:.64rem;line-height:1.6;color:#8d8670}',
+    /* кнопки */
+    '#ads-hub-root .hb-go,.hb-veil .hb-go{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:.6rem 1.1rem;font-size:.72rem;font-weight:800;letter-spacing:.1em;line-height:1.3;text-align:center;text-decoration:none;cursor:pointer;',
+    'color:#0a0a0f!important;background:linear-gradient(135deg,#fff0b8,#e6c457 50%,#c9a227)!important;border:1px solid #fff0b8!important;border-radius:3px!important;box-shadow:none!important;text-transform:none!important;',
+    'transition:transform .25s,box-shadow .3s}',
+    '@media (hover:hover){#ads-hub-root .hb-go:hover,.hb-veil .hb-go:hover{transform:translateY(-2px);box-shadow:0 0 22px rgba(201,162,39,.5)!important}}',
+    '#ads-hub-root .hb-go:active,.hb-veil .hb-go:active{transform:scale(.98)}',
+    '#ads-hub-root .hb-alt,.hb-veil .hb-alt{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:.6rem 1.1rem;font-size:.72rem;font-weight:800;letter-spacing:.1em;cursor:pointer;',
+    'color:#e6c457!important;background:rgba(10,10,15,.85)!important;border:1px solid rgba(201,162,39,.55)!important;border-radius:3px!important;box-shadow:none!important;transition:border-color .25s,color .25s}',
+    '#ads-hub-root .hb-alt:hover,.hb-veil .hb-alt:hover{border-color:#ffd700!important;color:#fff!important}',
 
     /* бриф */
-    '.ah-form{padding:clamp(1rem,3vw,1.8rem);border-radius:20px;border:1px solid rgba(201,162,39,.4);background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(14,13,20,.96) 50%),#0e0d14}',
-    '.ah-fg{display:grid;gap:1rem;grid-template-columns:1fr}',
-    '@media (min-width:760px){.ah-fg{grid-template-columns:1fr 1fr}.ah-wide{grid-column:1 / -1}}',
-    '.ah-f{display:flex;flex-direction:column;gap:.4rem;min-width:0}',
-    '.ah-l{font-size:.64rem;font-weight:700;letter-spacing:.1em;color:#c9a227}',
-    '.ah-i{width:100%;min-height:46px;padding:.65rem .8rem;font:inherit;font-size:16px;color:#f1e6bb;background:rgba(10,10,15,.9);border:1px solid rgba(201,162,39,.4);border-radius:10px;caret-color:#c9a227}',
-    'textarea.ah-i{min-height:96px;resize:vertical;line-height:1.55}',
-    '@media (min-width:760px){.ah-i{font-size:.84rem}}',
-    '.ah-i:focus{border-color:#ffd700;outline:none;box-shadow:0 0 0 2px rgba(255,215,0,.2)}',
-    '.ah-i.is-bad{border-color:#e03a3a}',
-    '.ah-err{margin:0;min-height:0;font-size:.62rem;color:#ff6a6a}',
-    '.ah-erid-box{grid-column:1 / -1;display:grid;gap:.8rem;padding:1rem;border-radius:14px;border:1px solid rgba(139,0,0,.6);background:rgba(139,0,0,.08)}',
-    '.ah-h4{margin:0;font-size:.68rem;font-weight:800;letter-spacing:.2em;color:#ff8a8a}',
-    '.ah-radio{display:flex;align-items:flex-start;gap:.6rem;font-size:.78rem;line-height:1.5;color:#d9cfa8;cursor:pointer}',
-    '.ah-radio input{margin-top:.2rem;accent-color:#c9a227;width:18px;height:18px;flex:0 0 18px}',
-    '.ah-total{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem 1rem;margin:1.2rem 0 1rem;padding:1rem 1.2rem;border-radius:14px;border:1px solid rgba(255,215,0,.5);background:rgba(255,215,0,.06)}',
-    '.ah-total span{font-size:.68rem;font-weight:800;letter-spacing:.22em;color:#c9a227}',
-    '.ah-total b{font-size:clamp(1.3rem,1rem + 1.4vw,1.9rem);font-weight:800;color:#ffd700;text-shadow:0 0 16px rgba(255,215,0,.4)}',
-    '.ah-total small{display:block;font-size:.62rem;font-weight:500;letter-spacing:.06em;color:#8d8670}',
-    '.ah-fix{margin:.7rem 0 0;font-size:.7rem;color:#ff6a6a}',
+    '#ads-hub-root .hb-form{padding:clamp(1.1rem,3vw,1.9rem);border:1px solid rgba(201,162,39,.4);border-radius:6px;background:linear-gradient(160deg,rgba(255,255,255,.03),#0e0d14 50%)}',
+    '#ads-hub-root .hb-fg{display:grid;gap:1.1rem;grid-template-columns:1fr}',
+    '@media (min-width:780px){#ads-hub-root .hb-fg{grid-template-columns:1fr 1fr}#ads-hub-root .hb-wide{grid-column:1 / -1}}',
+    '#ads-hub-root .hb-f{display:flex;flex-direction:column;gap:.4rem;min-width:0}',
+    '#ads-hub-root .hb-l{font-size:.64rem;font-weight:700;letter-spacing:.1em;color:#c9a227;line-height:1.5}',
+    '#ads-hub-root .hb-i{width:100%;min-height:46px;padding:.65rem .8rem;font-size:16px;color:#f1e6bb!important;background:rgba(10,10,15,.92)!important;border:1px solid rgba(201,162,39,.4)!important;border-radius:3px!important;caret-color:#c9a227;box-shadow:none!important}',
+    '#ads-hub-root textarea.hb-i{min-height:100px;resize:vertical;line-height:1.55}',
+    '@media (min-width:780px){#ads-hub-root .hb-i{font-size:.84rem}}',
+    '#ads-hub-root .hb-i:focus{border-color:#ffd700!important;outline:none!important}',
+    '#ads-hub-root .hb-i.is-bad{border-color:#e03a3a!important}',
+    '#ads-hub-root .hb-err{margin:0;font-size:.62rem;color:#ff6a6a}',
 
-    /* модальное окно брифа */
-    'html.ah-lock,html.ah-lock body{overflow:hidden}',
-    '.ah-modal{position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;z-index:100060;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(6,5,10,.92);',
-    "font-family:'JetBrains Mono',ui-monospace,monospace;opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s linear .28s}",
-    '.ah-modal.is-open{opacity:1;visibility:visible;transition-delay:0s}',
-    '.ah-win{position:relative;display:flex;flex-direction:column;width:760px;max-width:calc(100vw - 24px);max-height:100%;overflow:hidden;border-radius:18px;color:#d9cfa8;',
-    'background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.01) 40%,rgba(139,0,0,.08)),#0d0c13;border:1px solid rgba(201,162,39,.65);',
-    'box-shadow:0 20px 56px rgba(0,0,0,.7),0 0 30px rgba(201,162,39,.16);transform:translate3d(0,14px,0) scale(.97);transition:transform .32s cubic-bezier(.22,1,.36,1)}',
-    '.ah-modal.is-open .ah-win{transform:none}',
-    '.ah-mh{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:1rem 1.1rem;border-bottom:1px solid rgba(201,162,39,.3)}',
-    '.ah-mh h2{margin:0;font-size:.9rem;font-weight:800;letter-spacing:.2em;color:#ffd700}',
-    '.ah-x{display:grid;place-items:center;width:40px;height:40px;padding:0;font:inherit;font-size:1.3rem;line-height:1;color:#c9a227;cursor:pointer;background:rgba(10,10,15,.8);border:1px solid rgba(201,162,39,.45);border-radius:50%}',
-    '.ah-x:hover{color:#fff;border-color:#c9a227}',
-    '.ah-brief{flex:1 1 auto;min-height:0;margin:0;padding:1rem 1.1rem;overflow:auto;-webkit-overflow-scrolling:touch;white-space:pre-wrap;word-break:break-word;font:inherit;font-size:.74rem;line-height:1.7;color:#e9e0c0;background:rgba(0,0,0,.25)}',
-    '.ah-ma{display:flex;flex-wrap:wrap;gap:.6rem;padding:.9rem 1.1rem 1.1rem;border-top:1px solid rgba(201,162,39,.3)}',
-    '.ah-ma .ah-btn{flex:1 1 200px}',
-    '.ah-toast{flex:1 0 100%;margin:0;min-height:1em;font-size:.68rem;color:#e6c457}',
+    /* оплата и срок */
+    '#ads-hub-root .hb-pay{display:grid;gap:.5rem}',
+    '#ads-hub-root .hb-radio{display:flex;align-items:flex-start;gap:.65rem;padding:.7rem .8rem;font-size:.76rem;line-height:1.5;color:#d9cfa8;cursor:pointer;border:1px solid rgba(201,162,39,.3);border-radius:3px;background:rgba(10,10,15,.6)}',
+    '#ads-hub-root .hb-radio input{margin-top:.15rem;accent-color:#c9a227;width:18px;height:18px;flex:0 0 18px}',
+    '#ads-hub-root .hb-radio.is-on{border-color:#c9a227;background:rgba(201,162,39,.07)}',
+    '#ads-hub-root .hb-days{display:flex;flex-wrap:wrap;gap:.5rem}',
+    '#ads-hub-root .hb-d{min-height:44px;min-width:88px;padding:0 1rem;font-size:.74rem;font-weight:800;letter-spacing:.06em;color:#c9a227!important;cursor:pointer;background:rgba(10,10,15,.85)!important;border:1px solid rgba(201,162,39,.5)!important;border-radius:3px!important;box-shadow:none!important}',
+    '#ads-hub-root .hb-d:hover{border-color:#ffd700!important}',
+    '#ads-hub-root .hb-d[aria-pressed="true"]{color:#0a0a0f!important;border-color:#fff0b8!important;background:linear-gradient(135deg,#fff0b8,#e6c457 50%,#c9a227)!important}',
+
+    '#ads-hub-root .hb-erid{grid-column:1 / -1;display:grid;gap:.9rem;padding:1.1rem;border:1px solid rgba(139,0,0,.65);border-radius:4px;background:rgba(139,0,0,.08)}',
+    '#ads-hub-root .hb-h4{margin:0;font-size:.68rem;font-weight:800;letter-spacing:.2em;color:#ff8a8a}',
+
+    '#ads-hub-root .hb-sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem 1rem;margin:1.3rem 0 1rem;padding:1rem 1.2rem;border:1px solid rgba(255,215,0,.5);border-radius:4px;background:rgba(255,215,0,.05)}',
+    '#ads-hub-root .hb-sum span{font-size:.68rem;font-weight:800;letter-spacing:.22em;color:#c9a227}',
+    '#ads-hub-root .hb-sum b{display:block;text-align:right;font-size:clamp(1.4rem,1rem + 1.4vw,2rem);font-weight:800;color:#ffd700}',
+    '#ads-hub-root .hb-sum small{display:block;text-align:right;font-size:.64rem;letter-spacing:.04em;color:#8d8670}',
+    '#ads-hub-root .hb-fix{margin:.8rem 0 0;font-size:.7rem;color:#ff6a6a}',
+
+    /* окно с брифом */
+    'html.hb-lock,html.hb-lock body{overflow:hidden}',
+    '.hb-veil{position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;z-index:100060;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(6,5,10,.94);',
+    'opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s linear .28s}',
+    '.hb-veil.is-open{opacity:1;visibility:visible;transition-delay:0s}',
+    '.hb-win{position:relative;display:flex;flex-direction:column;width:780px;max-width:calc(100vw - 24px);max-height:100%;overflow:hidden;border-radius:6px;color:#d9cfa8;',
+    'background:#0d0c13!important;border:1px solid rgba(201,162,39,.65)!important;box-shadow:0 20px 56px rgba(0,0,0,.7)!important;transform:translate3d(0,14px,0) scale(.97);transition:transform .32s cubic-bezier(.22,1,.36,1)}',
+    '.hb-veil.is-open .hb-win{transform:none}',
+    '.hb-mh{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:1rem 1.1rem;border-bottom:1px solid rgba(201,162,39,.3)}',
+    '.hb-mh h2{margin:0;font-size:.9rem;font-weight:800;letter-spacing:.2em;color:#ffd700;overflow-wrap:anywhere}',
+    '.hb-x{display:grid;place-items:center;width:40px;height:40px;padding:0;font-size:1.3rem;line-height:1;color:#c9a227!important;cursor:pointer;background:rgba(10,10,15,.85)!important;border:1px solid rgba(201,162,39,.5)!important;border-radius:3px!important;box-shadow:none!important}',
+    '.hb-x:hover{color:#fff!important;border-color:#c9a227!important}',
+    '.hb-brief{flex:1 1 auto;min-height:0;margin:0;padding:1rem 1.1rem;overflow:auto;-webkit-overflow-scrolling:touch;white-space:pre-wrap;word-break:break-word;font-size:.74rem;line-height:1.7;color:#e9e0c0;background:rgba(0,0,0,.28)}',
+    '.hb-ma{display:flex;flex-wrap:wrap;gap:.6rem;padding:.9rem 1.1rem 1.1rem;border-top:1px solid rgba(201,162,39,.3)}',
+    '.hb-ma .hb-go,.hb-ma .hb-alt{flex:1 1 200px}',
+    '.hb-toast{flex:1 0 100%;margin:0;min-height:1em;font-size:.68rem;color:#e6c457}',
 
     /* дисклеймер */
-    '.ah-legal{padding:1.1rem 1.2rem;border-radius:14px;border:1px solid rgba(139,0,0,.55);background:rgba(139,0,0,.08)}',
-    '.ah-legal p{margin:0;font-size:.74rem;line-height:1.75;color:#bdb8a3}',
+    '#ads-hub-root .hb-legal{padding:1.1rem 1.2rem;border:1px solid rgba(139,0,0,.6);border-radius:4px;background:rgba(139,0,0,.08)}',
+    '#ads-hub-root .hb-legal p{margin:0;font-size:.74rem;line-height:1.75;color:#bdb8a3}',
 
-    '@media (prefers-reduced-motion:reduce){.ah *,.ah-modal,.ah-win{transition-duration:.01ms!important}}',
-    '@media print{.ah-modal{display:none!important}}'
+    '@media (prefers-reduced-motion:reduce){#ads-hub-root *,.hb-veil,.hb-win{transition-duration:.01ms!important}}',
+    '@media print{.hb-veil{display:none!important}}'
   ].join('');
 
   function injectStyle() {
-    if (doc.getElementById('ah-style')) return;
+    if (doc.getElementById('hb-style')) return;
     var s = doc.createElement('style');
-    s.id = 'ah-style';
+    s.id = 'hb-style';
     s.textContent = CSS;
     (doc.head || html).appendChild(s);
   }
 
   /* ==========================================================================
-     СОСТОЯНИЕ
+     СОСТОЯНИЕ И ПАРАМЕТРЫ URL
      ========================================================================== */
   var st = {
-    market: 'ru',
+    market: 'world',                                   // по умолчанию открыт рынок «ВЕСЬ МИР»
     orderNo: '',
     form: {
-      format: 'vip', term: '14', start: '', project: '', category: 'music', url: '', adTitle: '', adDesc: '',
-      creative: '', person: '', tg: '', email: '', eridMode: 'have', erid: '', advertiser: '', comments: ''
+      service: 'card', payment: '', days: '14', start: '', project: '', category: 'music', url: '', adText: '', creative: '',
+      person: '', tg: '', email: '', eridMode: 'have', erid: '', advertiser: '', comments: ''
     }
   };
   var ui = {};
   var lastFocus = null;
+  var wantScroll = false;
 
-  /* ==========================================================================
-     ВИТРИНА
-     ========================================================================== */
-  function placeholder(title, sub) {
-    var box = el('div', 'ah-ph');
-    for (var i = 0; i < 4; i++) box.appendChild(doc.createElement('i'));
-    box.appendChild(el('b', null, title));
-    if (sub) box.appendChild(el('span', null, sub));
-    return box;
-  }
-
-  function media(ad) {
-    var m = el('div', 'ah-media');
-    if (ad.isFree) { m.appendChild(placeholder('GILDSPINE', 'AVAILABLE SLOT')); return m; }
-    var ph = placeholder(ad.title || 'GILDSPINE', 'AD');
-    m.appendChild(ph);
-    if (ad.image) {
-      var img = new Image();
-      img.alt = ad.title || '';
-      img.decoding = 'async';
-      img.onload = function () { m.textContent = ''; m.appendChild(img); };
-      img.onerror = function () { /* остаётся заглушка */ };
-      img.src = ad.image;
+  function readUrl() {
+    var q = null;
+    try { q = new URLSearchParams(window.location.search); } catch (e) { q = null; }
+    if (q) {
+      var m = (q.get('market') || '').toLowerCase();
+      st.market = m === 'ru' ? 'ru' : 'world';
+      var slot = (q.get('slot') || '').toLowerCase();
+      for (var i = 0; i < CFG.services.length; i++) {
+        if (CFG.services[i].id === slot) { st.form.service = slot; wantScroll = true; }
+      }
     }
-    return m;
+    if ((window.location.hash || '').toLowerCase() === '#brief') wantScroll = true;
   }
 
-  // маркировка: в РФ — «Реклама», erid и рекламодатель; в мире — только «AD»
-  function mark(ad) {
-    var box = el('div', 'ah-mark');
-    if (st.market === 'ru') {
-      box.appendChild(el('span', 'ah-ad', t('adRu')));
-      box.appendChild(el('span', 'ah-erid' + (ad.erid ? '' : ' is-miss'), 'erid: ' + (ad.erid || t('missing'))));
-      box.appendChild(el('span', null, t('advertiser') + ': ' + (ad.advertiser || '—')));
-    } else {
-      box.appendChild(el('span', 'ah-ad', 'AD'));
-    }
-    return box;
+  function syncUrl() {
+    try {
+      var u = new URL(window.location.href);
+      u.searchParams.set('market', st.market);
+      window.history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (e) { /* адрес не обновляем */ }
   }
 
-  function adLink(ad, primary) {
-    var a = el('a', 'ah-btn ah-self' + (primary ? '' : ' ah-btn--ghost'), t('open'));
-    a.href = ad.url || '#';
-    a.target = '_blank';
-    a.rel = 'sponsored noopener noreferrer';
-    return a;
+  function methods() { return CFG.paymentMethods[st.market] || []; }
+
+  function ensurePayment() {
+    var list = methods();
+    if (list.indexOf(st.form.payment) === -1) st.form.payment = list[0] || '';
   }
 
-  function takeButton(slot) {
-    var b = el('button', 'ah-btn ah-self', t('take'));
-    b.type = 'button';
-    b.addEventListener('click', function () { st.form.format = slot; scrollToBrief(true); });
-    return b;
+  function daysValue() {
+    var n = parseInt(st.form.days, 10);
+    return isFinite(n) && n >= 1 && n <= MAX_DAYS ? n : 0;
   }
 
-  function adBody(ad, tierLabel) {
-    var body = el('div', 'ah-body');
-    if (tierLabel) body.appendChild(el('span', 'ah-tier', tierLabel));
-    if (ad.isFree) {
-      body.appendChild(el('h3', 'ah-card-t', t('free')));
-      body.appendChild(el('p', 'ah-card-d', t('freeText')));
-      body.appendChild(takeButton(ad.slot));
-    } else {
-      body.appendChild(el('h3', 'ah-card-t', ad.title));
-      body.appendChild(el('p', 'ah-card-d', ad.desc));
-      body.appendChild(mark(ad));
-      body.appendChild(adLink(ad, true));
-    }
-    return body;
-  }
-
-  function showcase() {
-    var sec = el('section', 'ah-sec');
-    sec.appendChild(el('h2', 'ah-h2', t('s1')));
-    var ads = (CFG.activeAds && CFG.activeAds[st.market]) || [];
-    var vip = ads.filter(function (a) { return a.slot === 'vip'; });
-    var cards = ads.filter(function (a) { return a.slot === 'card'; });
-    var lines = ads.filter(function (a) { return a.slot === 'line'; });
-
-    vip.forEach(function (ad) {
-      var box = el('div', 'ah-vip');
-      box.appendChild(media(ad));
-      box.appendChild(adBody(ad, pick(tariff('vip'), 'nameRu', 'nameEn')));
-      sec.appendChild(box);
-    });
-
-    if (cards.length) {
-      var grid = el('div', 'ah-grid');
-      cards.forEach(function (ad) {
-        var c = el('article', 'ah-card');
-        c.appendChild(media(ad));
-        c.appendChild(adBody(ad, pick(tariff('card'), 'nameRu', 'nameEn')));
-        grid.appendChild(c);
-      });
-      sec.appendChild(grid);
-    }
-
-    if (lines.length) {
-      var list = el('div', 'ah-lines');
-      lines.forEach(function (ad) {
-        var row = el('div', 'ah-line');
-        row.appendChild(el('span', 'ah-tier', pick(tariff('line'), 'nameRu', 'nameEn')));
-        row.appendChild(el('h3', 'ah-card-t', ad.isFree ? t('free') : ad.title));
-        if (!ad.isFree) {
-          if (ad.desc) row.appendChild(el('span', 'ah-card-d', ad.desc));
-          row.appendChild(mark(ad));
-          row.appendChild(adLink(ad, false));
-        } else {
-          row.appendChild(takeButton('line'));
-        }
-        list.appendChild(row);
-      });
-      sec.appendChild(list);
-    }
-    return sec;
+  function totalValue() {
+    return priceDay(svc(st.form.service), st.market) * daysValue();
   }
 
   /* ==========================================================================
-     ТАРИФЫ
+     ПРАЙС-ЛИСТ
      ========================================================================== */
-  function tariffs() {
-    var sec = el('section', 'ah-sec');
-    sec.appendChild(el('h2', 'ah-h2', t('s2')));
-    var grid = el('div', 'ah-tar');
-    CFG.tariffs.forEach(function (tr) {
-      var c = el('article', 'ah-t' + (tr.id === 'vip' ? ' ah-t--vip' : ''));
-      c.appendChild(el('span', 'ah-fmt', pick(tr, 'formatRu', 'formatEn').toUpperCase()));
-      c.appendChild(el('h3', null, pick(tr, 'nameRu', 'nameEn')));
-      c.appendChild(el('p', null, pick(tr, 'descRu', 'descEn')));
-      var ul = el('ul', 'ah-prices');
-      CFG.terms.forEach(function (d) {
-        var li = el('li');
-        li.appendChild(el('span', null, d + ' ' + t('days')));
-        li.appendChild(el('b', null, money(priceOf(tr.id, st.market, d), st.market)));
-        ul.appendChild(li);
-      });
+  function plans() {
+    var sec = el('section', 'hb-sec');
+    sec.appendChild(el('h2', 'hb-h2', t('s1')));
+    var grid = el('div', 'hb-plans');
+    CFG.services.forEach(function (s) {
+      var c = el('article', 'hb-plan' + (s.isPopular ? ' is-pop' : '') + (s.id === st.form.service ? ' is-sel' : ''));
+      if (s.isPopular) c.appendChild(el('span', 'hb-pop', t('popular')));
+      c.appendChild(el('span', 'hb-ribbon', pick(s, 'badgeRu', 'badgeEn')));
+      c.appendChild(el('h3', 'hb-ttl', pick(s, 'titleRu', 'titleEn')));
+      c.appendChild(el('p', 'hb-pd', pick(s, 'descRu', 'descEn')));
+
+      var price = el('div', 'hb-price');
+      price.appendChild(el('b', null, money(priceDay(s, st.market), st.market)));
+      price.appendChild(el('span', null, t('perDay')));
+      c.appendChild(price);
+
+      var ul = el('ul', 'hb-feat');
+      (lang() === 'en' ? s.featuresEn : s.featuresRu).forEach(function (f) { ul.appendChild(el('li', null, f)); });
       c.appendChild(ul);
-      var b = el('button', 'ah-btn', t('order'));
+
+      var b = el('button', 'hb-go', t('choose'));
       b.type = 'button';
-      b.addEventListener('click', function () { st.form.format = tr.id; scrollToBrief(true); });
+      b.addEventListener('click', function () { st.form.service = s.id; render(); scrollToBrief(); });
       c.appendChild(b);
       grid.appendChild(c);
     });
     sec.appendChild(grid);
-    sec.appendChild(el('p', 'ah-note', t('priceNote').replace('{cur}', st.market === 'ru' ? 'RUB (₽)' : 'USD ($)')));
+    sec.appendChild(el('p', 'hb-note', t('priceNote', { cur: st.market === 'ru' ? 'RUB (₽)' : 'USD ($)' })));
     return sec;
   }
 
+  function scrollToBrief() {
+    var node = doc.getElementById('brief');
+    if (node) node.scrollIntoView({ behavior: 'smooth', block: 'start' });     // намеренная прокрутка страницы к форме
+  }
+
   /* ==========================================================================
-     БРИФ-ФОРМА
+     БРИФ-КАЛЬКУЛЯТОР
      ========================================================================== */
-  function fieldWrap(name, labelText, control, wide) {
-    var w = el('div', 'ah-f' + (wide ? ' ah-wide' : ''));
-    var l = el('label', 'ah-l', labelText);
-    l.setAttribute('for', 'ah-' + name);
-    control.id = 'ah-' + name;
+  function field(name, labelText, control, wide) {
+    var w = el('div', 'hb-f' + (wide ? ' hb-wide' : ''));
+    var l = el('label', 'hb-l', labelText);
+    l.setAttribute('for', 'hb-' + name);
+    control.id = 'hb-' + name;
     control.name = name;
     w.appendChild(l);
     w.appendChild(control);
-    var err = el('p', 'ah-err');
+    var err = el('p', 'hb-err');
     err.setAttribute('data-err', name);
     w.appendChild(err);
     return w;
@@ -559,25 +472,25 @@ var ADS_HUB_CONFIG = {
     if (control) control.classList.remove('is-bad');
   }
 
-  function inputEl(name, type, placeholderText) {
-    var i = el('input', 'ah-i');
+  function inputEl(name, type, ph) {
+    var i = el('input', 'hb-i');
     i.type = type || 'text';
     i.value = st.form[name] || '';
-    if (placeholderText) i.placeholder = placeholderText;
+    if (ph) i.placeholder = ph;
     i.addEventListener('input', function () { st.form[name] = i.value; clearErr(name, i); });
     return i;
   }
 
   function areaEl(name, rows) {
-    var a = el('textarea', 'ah-i');
+    var a = el('textarea', 'hb-i');
     a.rows = rows || 3;
     a.value = st.form[name] || '';
     a.addEventListener('input', function () { st.form[name] = a.value; clearErr(name, a); });
     return a;
   }
 
-  function selectEl(name, options, value, onChange) {
-    var s = el('select', 'ah-i');
+  function selectEl(options, value, onChange) {
+    var s = el('select', 'hb-i');
     options.forEach(function (o) {
       var op = el('option', null, o[1]);
       op.value = o[0];
@@ -588,108 +501,191 @@ var ADS_HUB_CONFIG = {
     return s;
   }
 
+  // способ оплаты: для Мира — только криптовалюта; для РФ — реквизиты / СБП или криптовалюта
+  function paymentField() {
+    var wrap = el('div', 'hb-f hb-wide');
+    wrap.appendChild(el('span', 'hb-l', t('fPay')));
+    var box = el('div', 'hb-pay');
+    var list = methods();
+    list.forEach(function (m, idx) {
+      var lab = el('label', 'hb-radio' + (st.form.payment === m ? ' is-on' : ''));
+      var r = doc.createElement('input');
+      r.type = 'radio';
+      r.name = 'payment';
+      r.value = String(idx);
+      r.checked = st.form.payment === m;
+      r.disabled = list.length === 1;
+      r.addEventListener('change', function () {
+        st.form.payment = m;
+        Array.prototype.forEach.call(box.children, function (c) { c.classList.toggle('is-on', c === lab); });
+      });
+      lab.appendChild(r);
+      lab.appendChild(el('span', null, m));
+      box.appendChild(lab);
+    });
+    wrap.appendChild(box);
+    if (list.length === 1) wrap.appendChild(el('p', 'hb-note', t('payOnly')));
+    return wrap;
+  }
+
+  function termField() {
+    var wrap = el('div', 'hb-f hb-wide');
+    wrap.appendChild(el('span', 'hb-l', t('fTerm')));
+    var row = el('div', 'hb-days');
+    ui.quick = [];
+    QUICK_DAYS.forEach(function (d) {
+      var b = el('button', 'hb-d', d + ' ' + t('days'));
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        st.form.days = String(d);
+        ui.days.value = String(d);
+        clearErr('days', ui.days);
+        syncDays();
+        updateTotal();
+      });
+      b.setAttribute('data-d', String(d));
+      row.appendChild(b);
+      ui.quick.push(b);
+    });
+    wrap.appendChild(row);
+
+    var custom = el('div', 'hb-f');
+    var lab = el('label', 'hb-l', t('fCustom'));
+    lab.setAttribute('for', 'hb-days');
+    ui.days = el('input', 'hb-i');
+    ui.days.id = 'hb-days';
+    ui.days.name = 'days';
+    ui.days.type = 'text';
+    ui.days.inputMode = 'numeric';
+    ui.days.setAttribute('pattern', '[0-9]*');
+    ui.days.placeholder = t('fCustomPh');
+    ui.days.value = st.form.days;
+    ui.days.addEventListener('input', function () {
+      var v = ui.days.value.replace(/\D/g, '').slice(0, 5);          // только цифры, любое число дней
+      if (v !== ui.days.value) ui.days.value = v;
+      st.form.days = v;
+      clearErr('days', ui.days);
+      syncDays();
+      updateTotal();
+    });
+    var err = el('p', 'hb-err');
+    err.setAttribute('data-err', 'days');
+    custom.appendChild(lab);
+    custom.appendChild(ui.days);
+    custom.appendChild(err);
+    wrap.appendChild(custom);
+    return wrap;
+  }
+
+  function syncDays() {
+    if (!ui.quick) return;
+    ui.quick.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-d') === String(st.form.days) ? 'true' : 'false');
+    });
+  }
+
+  function updateTotal() {
+    if (!ui.sumVal) return;
+    var s = svc(st.form.service);
+    var d = daysValue();
+    var p = priceDay(s, st.market);
+    ui.sumVal.textContent = d ? money(p * d, st.market) : '—';
+    ui.sumSub.textContent = d ? t('totalCalc', { days: d, price: money(p, st.market), sum: money(p * d, st.market) }) : '';
+    ui.sumNote.hidden = s.id !== 'collab';
+  }
+
   function syncErid() {
     var have = st.form.eridMode === 'have';
     if (ui.eridField) ui.eridField.hidden = !have;
     if (ui.advLabel) ui.advLabel.textContent = have ? t('advHave') : t('advNeed');
   }
 
+  // маркировка рекламы — только для рынка РФ
   function eridBlock() {
-    var box = el('div', 'ah-erid-box');
-    box.appendChild(el('h4', 'ah-h4', t('marking')));
+    var box = el('div', 'hb-erid');
+    box.appendChild(el('h4', 'hb-h4', t('marking')));
     ['have', 'need'].forEach(function (mode) {
-      var lab = el('label', 'ah-radio');
+      var lab = el('label', 'hb-radio' + (st.form.eridMode === mode ? ' is-on' : ''));
       var r = doc.createElement('input');
       r.type = 'radio';
       r.name = 'eridMode';
       r.value = mode;
       r.checked = st.form.eridMode === mode;
-      r.addEventListener('change', function () { st.form.eridMode = mode; syncErid(); });
+      r.addEventListener('change', function () {
+        st.form.eridMode = mode;
+        Array.prototype.forEach.call(box.querySelectorAll('.hb-radio'), function (c) { c.classList.toggle('is-on', c === lab); });
+        syncErid();
+      });
       lab.appendChild(r);
       lab.appendChild(el('span', null, t(mode === 'have' ? 'eridHave' : 'eridNeed')));
       box.appendChild(lab);
     });
-    ui.eridField = fieldWrap('erid', t('eridToken'), inputEl('erid', 'text'), false);
-    ui.advField = fieldWrap('advertiser', t('advHave'), inputEl('advertiser', 'text'), false);
-    ui.advLabel = ui.advField.querySelector('label');
+    ui.eridField = field('erid', t('eridToken'), inputEl('erid', 'text'), false);
+    var advField = field('advertiser', t('advHave'), inputEl('advertiser', 'text'), false);
+    ui.advLabel = advField.querySelector('label');
     box.appendChild(ui.eridField);
-    box.appendChild(ui.advField);
-    box.appendChild(el('p', 'ah-note', t('eridNote')));
+    box.appendChild(advField);
+    box.appendChild(el('p', 'hb-note', t('eridNote')));
     syncErid();
     return box;
   }
 
-  function updateTotal() {
-    if (!ui.total) return;
-    var f = st.form;
-    var sum = priceOf(f.format, st.market, f.term);
-    ui.totalVal.textContent = money(sum, st.market);
-    ui.totalSub.textContent = t('totalFor').replace('{fmt}', pick(tariff(f.format), 'nameRu', 'nameEn')).replace('{term}', f.term);
-  }
-
   function briefForm() {
-    var sec = el('section', 'ah-sec');
-    sec.id = 'ah-brief-sec';
-    sec.appendChild(el('h2', 'ah-h2', t('s3')));
-    var form = el('div', 'ah-form');
-    var grid = el('div', 'ah-fg');
+    var sec = el('section', 'hb-sec');
+    sec.id = 'brief';
+    sec.appendChild(el('h2', 'hb-h2', t('s2')));
+    var form = el('div', 'hb-form');
+    var g = el('div', 'hb-fg');
 
-    grid.appendChild(fieldWrap('market', t('fMarket'), selectEl('market', [['ru', t('mRu')], ['world', t('mWorld')]], st.market, function (v) {
-      st.market = v;
-      render('market');
-    })));
+    g.appendChild(field('service', t('fService'), selectEl(CFG.services.map(function (s) {
+      return [s.id, pick(s, 'titleRu', 'titleEn') + ' — ' + money(priceDay(s, st.market), st.market) + ' / ' + t('perDay')];
+    }), st.form.service, function (v) { st.form.service = v; render(); }), true));
 
-    grid.appendChild(fieldWrap('format', t('fFormat'), selectEl('format', CFG.tariffs.map(function (tr) {
-      return [tr.id, pick(tr, 'nameRu', 'nameEn') + ' — ' + pick(tr, 'formatRu', 'formatEn')];
-    }), st.form.format, function (v) { st.form.format = v; updateTotal(); })));
-
-    grid.appendChild(fieldWrap('term', t('fTerm'), selectEl('term', CFG.terms.map(function (d) {
-      return [String(d), d + ' ' + t('days')];
-    }), st.form.term, function (v) { st.form.term = v; updateTotal(); })));
+    g.appendChild(paymentField());
+    g.appendChild(termField());
 
     var start = inputEl('start', 'date');
     start.min = todayIso();
-    grid.appendChild(fieldWrap('start', t('fStart'), start));
-
-    grid.appendChild(fieldWrap('project', t('fProject'), inputEl('project', 'text')));
-    grid.appendChild(fieldWrap('category', t('fCategory'), selectEl('category', [
+    g.appendChild(field('start', t('fStart'), start, false));
+    g.appendChild(field('project', t('fProject'), inputEl('project', 'text'), false));
+    g.appendChild(field('category', t('fCategory'), selectEl([
       ['music', t('cMusic')], ['book', t('cBook')], ['games', t('cGames')], ['brand', t('cBrand')], ['channel', t('cChannel')], ['other', t('cOther')]
-    ], st.form.category, function (v) { st.form.category = v; })));
+    ], st.form.category, function (v) { st.form.category = v; }), false));
+    g.appendChild(field('url', t('fUrl'), inputEl('url', 'url', 'https://'), false));
+    g.appendChild(field('adText', t('fText'), areaEl('adText', 4), true));
+    g.appendChild(field('creative', t('fCreative'), inputEl('creative', 'url', 'https://'), true));
+    g.appendChild(field('person', t('fPerson'), inputEl('person', 'text'), false));
+    g.appendChild(field('tg', t('fTg'), inputEl('tg', 'text', '@username'), false));
+    g.appendChild(field('email', t('fEmail'), inputEl('email', 'email', 'name@example.com'), false));
 
-    grid.appendChild(fieldWrap('url', t('fUrl'), inputEl('url', 'url', 'https://'), true));
-    grid.appendChild(fieldWrap('adTitle', t('fAdTitle'), inputEl('adTitle', 'text'), true));
-    grid.appendChild(fieldWrap('adDesc', t('fAdDesc'), areaEl('adDesc', 3), true));
-    grid.appendChild(fieldWrap('creative', t('fCreative'), inputEl('creative', 'url', 'https://'), true));
+    if (st.market === 'ru') g.appendChild(eridBlock());
+    else { ui.eridField = null; ui.advLabel = null; }
 
-    grid.appendChild(fieldWrap('person', t('fPerson'), inputEl('person', 'text')));
-    grid.appendChild(fieldWrap('tg', t('fTg'), inputEl('tg', 'text', '@username')));
-    grid.appendChild(fieldWrap('email', t('fEmail'), inputEl('email', 'email', 'name@example.com')));
+    g.appendChild(field('comments', t('fComments'), areaEl('comments', 3), true));
+    form.appendChild(g);
 
-    if (st.market === 'ru') grid.appendChild(eridBlock());
-    else { ui.eridField = null; ui.advField = null; ui.advLabel = null; }
-
-    grid.appendChild(fieldWrap('comments', t('fComments'), areaEl('comments', 3), true));
-    form.appendChild(grid);
-
-    // калькулятор: итоговая сумма пересчитывается при смене формата, срока и рынка
-    ui.total = el('div', 'ah-total');
-    var left = el('span', null, t('total'));
+    // итоговая цена пересчитывается при любом изменении услуги, срока и рынка
+    var sum = el('div', 'hb-sum');
+    sum.appendChild(el('span', null, t('total')));
     var right = el('div');
-    ui.totalVal = el('b');
-    ui.totalSub = el('small');
-    right.appendChild(ui.totalVal);
-    right.appendChild(ui.totalSub);
-    ui.total.appendChild(left);
-    ui.total.appendChild(right);
-    form.appendChild(ui.total);
+    ui.sumVal = el('b');
+    ui.sumSub = el('small');
+    ui.sumNote = el('small', null, t('totalPrelim'));
+    right.appendChild(ui.sumVal);
+    right.appendChild(ui.sumSub);
+    right.appendChild(ui.sumNote);
+    sum.appendChild(right);
+    form.appendChild(sum);
+    syncDays();
     updateTotal();
 
-    var go = el('button', 'ah-btn ah-btn--big', t('btnBrief'));
+    var go = el('button', 'hb-go', t('make'));
     go.type = 'button';
     go.style.width = '100%';
-    go.addEventListener('click', onBrief);
+    go.style.minHeight = '56px';
+    go.addEventListener('click', onMake);
     form.appendChild(go);
-    ui.fix = el('p', 'ah-fix');
+    ui.fix = el('p', 'hb-fix');
     ui.fix.hidden = true;
     form.appendChild(ui.fix);
 
@@ -697,18 +693,13 @@ var ADS_HUB_CONFIG = {
     return sec;
   }
 
-  function scrollToBrief(rerender) {
-    if (rerender) render();
-    var sec = doc.getElementById('ah-brief-sec');
-    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });   // намеренная прокрутка страницы к форме
-  }
-
   /* ---------- проверка формы ---------- */
   function validate() {
     var f = st.form;
     var e = {};
     function req(n) { if (!String(f[n] || '').trim()) e[n] = t('eReq'); }
-    req('start'); req('project'); req('adTitle'); req('adDesc'); req('person');
+    if (!daysValue()) e.days = t('eDays', { max: MAX_DAYS });
+    req('start'); req('project'); req('adText'); req('person');
     if (!isUrl(f.url)) e.url = t('eUrl');
     if (f.creative && !isUrl(f.creative)) e.creative = t('eUrl');
     if (!isEmail(f.email)) e.email = t('eMail');
@@ -728,7 +719,7 @@ var ADS_HUB_CONFIG = {
       if (c) c.classList.toggle('is-bad', !!e[n]);
       if (e[n] && !first && c) first = c;
     });
-    if (first) first.focus({ preventScroll: false });
+    if (first) first.focus();
     return !!first;
   }
 
@@ -756,128 +747,135 @@ var ADS_HUB_CONFIG = {
 
   function buildBrief() {
     var f = st.form;
-    var tr = tariff(f.format);
+    var s = svc(f.service);
     var ru = st.market === 'ru';
-    var sum = priceOf(f.format, st.market, f.term);
+    var d = daysValue();
+    var p = priceDay(s, st.market);
     var tg = String(f.tg || '').trim();
     if (tg && tg.charAt(0) !== '@') tg = '@' + tg;
-    var now = new Date();
     var nowStr = '';
-    try { nowStr = now.toLocaleString(lang() === 'ru' ? 'ru-RU' : 'en-US'); } catch (e) { nowStr = now.toISOString(); }
+    try { nowStr = new Date().toLocaleString(lang() === 'ru' ? 'ru-RU' : 'en-US'); } catch (e) { nowStr = new Date().toISOString(); }
     var bar = '════════════════════════════════════════';
     var line = '────────────────────────────────────────';
-    var out = [];
+    var o = [];
 
-    out.push(bar);
-    out.push(L('ЗАЯВКА НА РЕКЛАМУ · GILDSPINE', 'ADVERTISING REQUEST · GILDSPINE'));
-    out.push(bar);
-    out.push(L('№ заявки: ', 'Request No.: ') + st.orderNo);
-    out.push(L('Дата формирования: ', 'Created: ') + nowStr);
-    out.push('');
+    o.push(bar);
+    o.push(L('ЗАЯВКА НА РЕКЛАМУ · GILDSPINE', 'ADVERTISING REQUEST · GILDSPINE'));
+    o.push(bar);
+    o.push(L('№ заявки: ', 'Request No.: ') + st.orderNo);
+    o.push(L('Дата формирования: ', 'Created: ') + nowStr);
+    o.push('');
 
-    out.push(L('1. РЫНОК РАЗМЕЩЕНИЯ', '1. PLACEMENT MARKET'));
-    out.push(line);
-    out.push('   ' + (ru ? L('Россия (РФ), валюта: RUB', 'Russia (RF), currency: RUB') : L('Весь мир (WORLD), валюта: USD', 'World, currency: USD')));
-    out.push('');
+    o.push(L('1. РЫНОК И ВАЛЮТА', '1. MARKET AND CURRENCY'));
+    o.push(line);
+    o.push('   ' + (ru ? L('Россия (РФ), валюта: RUB (₽)', 'Russia (RF), currency: RUB (₽)') : L('Весь мир (WORLD), валюта: USD ($)', 'World, currency: USD ($)')));
+    o.push('');
 
-    out.push(L('2. ТАРИФ, СРОК И РАСЧЁТ СТОИМОСТИ', '2. RATE, TERM AND PRICE CALCULATION'));
-    out.push(line);
-    out.push('   ' + L('Формат: ', 'Format: ') + pick(tr, 'nameRu', 'nameEn') + ' (' + pick(tr, 'formatRu', 'formatEn') + ')');
-    out.push('   ' + L('Срок: ', 'Term: ') + f.term + ' ' + L('дн.', 'days'));
-    out.push('   ' + L('Желаемая дата старта: ', 'Desired start date: ') + fmtDate(f.start));
-    out.push('   ' + L('ИТОГО К ОПЛАТЕ: ', 'TOTAL: ') + money(sum, st.market));
-    out.push('');
+    o.push(L('2. УСЛУГА И РАСЧЁТ СТОИМОСТИ', '2. SERVICE AND PRICE CALCULATION'));
+    o.push(line);
+    o.push('   ' + L('Услуга: ', 'Service: ') + pick(s, 'titleRu', 'titleEn'));
+    o.push('   ' + L('Цена за 1 день: ', 'Price per 1 day: ') + money(p, st.market));
+    o.push('   ' + L('Срок размещения: ', 'Term: ') + d + ' ' + L('дн.', 'days'));
+    o.push('   ' + L('Желаемая дата старта: ', 'Desired start date: ') + fmtDate(f.start));
+    o.push('   ' + L('ИТОГО: ', 'TOTAL: ') + d + ' × ' + money(p, st.market) + ' = ' + money(p * d, st.market));
+    if (s.id === 'collab') o.push('   ' + t('totalPrelim'));
+    o.push('');
 
-    out.push(L('3. ОБЪЕКТ РЕКЛАМЫ', '3. ADVERTISED OBJECT'));
-    out.push(line);
-    out.push('   ' + L('Проект / бренд / трек / книга: ', 'Project / brand / track / book: ') + f.project);
-    out.push('   ' + L('Категория: ', 'Category: ') + categoryLabel(f.category));
-    out.push('   ' + L('Целевая ссылка: ', 'Target link: ') + f.url);
-    out.push('');
+    o.push(L('3. СПОСОБ ОПЛАТЫ', '3. PAYMENT METHOD'));
+    o.push(line);
+    o.push('   ' + f.payment);
+    o.push('');
 
-    out.push(L('4. РЕКЛАМНОЕ ОБЪЯВЛЕНИЕ', '4. ADVERTISEMENT'));
-    out.push(line);
-    out.push('   ' + L('Заголовок: ', 'Headline: ') + f.adTitle);
-    out.push('   ' + L('Описание: ', 'Description: ') + f.adDesc);
-    out.push('');
+    o.push(L('4. ОБЪЕКТ РЕКЛАМЫ', '4. ADVERTISED OBJECT'));
+    o.push(line);
+    o.push('   ' + L('Проект / бренд: ', 'Project / brand: ') + f.project);
+    o.push('   ' + L('Категория: ', 'Category: ') + categoryLabel(f.category));
+    o.push('   ' + L('Целевая ссылка: ', 'Target link: ') + f.url);
+    o.push('');
 
-    out.push(L('5. КРЕАТИВ / ОБЛОЖКА', '5. CREATIVE / COVER'));
-    out.push(line);
-    out.push('   ' + (String(f.creative || '').trim() || L('не указан', 'not provided')));
-    out.push('');
+    o.push(L('5. ТЕКСТ / ОПИСАНИЕ ДЛЯ РАЗМЕЩЕНИЯ', '5. TEXT / DESCRIPTION FOR THE PLACEMENT'));
+    o.push(line);
+    o.push('   ' + f.adText);
+    o.push('');
 
-    out.push(L('6. КОНТАКТЫ ЗАКАЗЧИКА', '6. CUSTOMER CONTACTS'));
-    out.push(line);
-    out.push('   ' + L('Контактное лицо: ', 'Contact person: ') + f.person);
-    out.push('   Telegram: ' + (tg || '—'));
-    out.push('   Email: ' + f.email);
-    out.push('');
+    o.push(L('6. КРЕАТИВ / МЕДИА', '6. CREATIVE / MEDIA'));
+    o.push(line);
+    o.push('   ' + (String(f.creative || '').trim() || L('не указан', 'not provided')));
+    o.push('');
 
+    o.push(L('7. КОНТАКТЫ ЗАКАЗЧИКА', '7. CUSTOMER CONTACTS'));
+    o.push(line);
+    o.push('   ' + L('Имя: ', 'Name: ') + f.person);
+    o.push('   Telegram: ' + (tg || '—'));
+    o.push('   Email: ' + f.email);
+    o.push('');
+
+    var n = 8;
     if (ru) {
-      out.push('7. МАРКИРОВКА РЕКЛАМЫ (ФЗ-38 «О РЕКЛАМЕ»)');
-      out.push(line);
+      o.push(n + '. МАРКИРОВКА РЕКЛАМЫ (ФЗ-38 «О РЕКЛАМЕ»)');
+      o.push(line);
       if (f.eridMode === 'have') {
-        out.push('   Статус: токен erid уже есть');
-        out.push('   Токен erid: ' + f.erid);
-        out.push('   Рекламодатель (ИНН / наименование): ' + f.advertiser);
+        o.push('   Статус: токен erid уже есть');
+        o.push('   Токен erid: ' + f.erid);
+        o.push('   Рекламодатель (ИНН / наименование): ' + f.advertiser);
       } else {
-        out.push('   Статус: требуется оформление токена erid в ОРД');
-        out.push('   Рекламодатель (ИНН / ФИО ИП или наименование ООО): ' + f.advertiser);
+        o.push('   Статус: требуется оформление токена erid в ОРД');
+        o.push('   Рекламодатель (ИНН / ФИО ИП или наименование ООО): ' + f.advertiser);
       }
-      out.push('');
+      o.push('');
+      n++;
     }
 
-    out.push((ru ? '8. ' : '7. ') + L('ДОПОЛНИТЕЛЬНЫЕ ПОЖЕЛАНИЯ', 'ADDITIONAL WISHES'));
-    out.push(line);
-    out.push('   ' + (String(f.comments || '').trim() || L('нет', 'none')));
-    out.push('');
+    o.push(n + '. ' + L('КОММЕНТАРИИ', 'COMMENTS'));
+    o.push(line);
+    o.push('   ' + (String(f.comments || '').trim() || L('нет', 'none')));
+    o.push('');
+    n++;
 
-    out.push((ru ? '9. ' : '8. ') + L('ЮРИДИЧЕСКОЕ ПОДТВЕРЖДЕНИЕ', 'LEGAL CONFIRMATION'));
-    out.push(line);
+    o.push(n + '. ' + L('ЮРИДИЧЕСКОЕ ПОДТВЕРЖДЕНИЕ', 'LEGAL CONFIRMATION'));
+    o.push(line);
     if (ru) {
-      out.push('   Заказчик подтверждает, что несёт ответственность за соответствие рекламы ФЗ-38 «О рекламе», ' +
-        'в том числе за маркировку (токен erid) и передачу сведений в ЕРИР. Реклама без токена erid не размещается.');
+      o.push('   Заказчик подтверждает, что несёт ответственность за соответствие рекламы ФЗ-38 «О рекламе», в том числе за маркировку (токен erid) и передачу сведений в ЕРИР. Реклама без токена erid не размещается.');
     } else {
-      out.push('   The customer confirms sole responsibility for the content and legality of the advertisement. ' +
-        'GILDSPINE is not liable for any loss or claim arising from the placement.');
+      o.push('   The customer confirms sole responsibility for the content and legality of the advertisement. GILDSPINE is not liable for any loss or claim arising from the placement.');
     }
-    out.push(bar);
-    return out.join('\n');
+    o.push(bar);
+    return o.join('\n');
   }
 
   /* ==========================================================================
      ОКНО С БРИФОМ
      ========================================================================== */
   function buildModal() {
-    if (ui.modal) return;
-    ui.modal = el('div', 'ah-modal');
-    ui.modal.setAttribute('aria-hidden', 'true');
-    ui.win = el('div', 'ah-win');
+    if (ui.veil) return;
+    ui.veil = el('div', 'hb-veil');
+    ui.veil.setAttribute('aria-hidden', 'true');
+    ui.win = el('div', 'hb-win');
     ui.win.setAttribute('role', 'dialog');
     ui.win.setAttribute('aria-modal', 'true');
 
-    var head = el('div', 'ah-mh');
-    ui.mTitle = el('h2');
-    ui.mX = el('button', 'ah-x', '×');
+    var head = el('div', 'hb-mh');
+    ui.mTitle = el('h2', 'hb-ttl');
+    ui.mX = el('button', 'hb-x', '×');
     ui.mX.type = 'button';
     ui.mX.addEventListener('click', closeModal);
     head.appendChild(ui.mTitle);
     head.appendChild(ui.mX);
 
-    ui.pre = el('pre', 'ah-brief');
+    ui.pre = el('pre', 'hb-brief');
     ui.pre.tabIndex = 0;
 
-    var act = el('div', 'ah-ma');
-    ui.bTg = el('button', 'ah-btn');
+    var act = el('div', 'hb-ma');
+    ui.bTg = el('button', 'hb-go');
     ui.bTg.type = 'button';
     ui.bTg.addEventListener('click', sendTelegram);
-    ui.bMail = el('button', 'ah-btn ah-btn--ghost');
+    ui.bMail = el('button', 'hb-alt');
     ui.bMail.type = 'button';
     ui.bMail.addEventListener('click', sendEmail);
-    ui.bCopy = el('button', 'ah-btn ah-btn--ghost');
+    ui.bCopy = el('button', 'hb-alt');
     ui.bCopy.type = 'button';
     ui.bCopy.addEventListener('click', copyBrief);
-    ui.toast = el('p', 'ah-toast');
+    ui.toast = el('p', 'hb-toast');
     ui.toast.setAttribute('aria-live', 'polite');
     act.appendChild(ui.bTg);
     act.appendChild(ui.bMail);
@@ -887,14 +885,14 @@ var ADS_HUB_CONFIG = {
     ui.win.appendChild(head);
     ui.win.appendChild(ui.pre);
     ui.win.appendChild(act);
-    ui.modal.appendChild(ui.win);
-    doc.body.appendChild(ui.modal);
+    ui.veil.appendChild(ui.win);
+    doc.body.appendChild(ui.veil);
 
-    ui.modal.addEventListener('pointerdown', function (e) { if (e.target === ui.modal) closeModal(); });
-    ui.modal.addEventListener('keydown', function (e) {
+    ui.veil.addEventListener('pointerdown', function (e) { if (e.target === ui.veil) closeModal(); });
+    ui.veil.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
       if (e.key !== 'Tab') return;
-      var f = Array.prototype.filter.call(ui.modal.querySelectorAll('button, [tabindex="0"]'), function (n) { return n.offsetParent !== null; });
+      var f = Array.prototype.filter.call(ui.veil.querySelectorAll('button, [tabindex="0"]'), function (n) { return n.offsetParent !== null; });
       if (!f.length) return;
       var first = f[0];
       var last = f[f.length - 1];
@@ -913,7 +911,7 @@ var ADS_HUB_CONFIG = {
     ui.bCopy.textContent = t('copy');
   }
 
-  function onBrief() {
+  function onMake() {
     var e = validate();
     if (showErrors(e)) { ui.fix.textContent = t('fix'); ui.fix.hidden = false; return; }
     ui.fix.hidden = true;
@@ -923,19 +921,19 @@ var ADS_HUB_CONFIG = {
     lastFocus = doc.activeElement;
     fillModal();
     ui.toast.textContent = '';
-    ui.modal.setAttribute('aria-hidden', 'false');
-    html.classList.add('ah-lock');
+    ui.veil.setAttribute('aria-hidden', 'false');
+    html.classList.add('hb-lock');
     window.requestAnimationFrame(function () {
-      ui.modal.classList.add('is-open');
-      window.setTimeout(function () { if (ui.modal.classList.contains('is-open')) ui.bTg.focus({ preventScroll: true }); }, 120);
+      ui.veil.classList.add('is-open');
+      window.setTimeout(function () { if (ui.veil.classList.contains('is-open')) ui.bTg.focus({ preventScroll: true }); }, 120);
     });
   }
 
   function closeModal() {
-    if (!ui.modal || !ui.modal.classList.contains('is-open')) return;
-    ui.modal.classList.remove('is-open');
-    ui.modal.setAttribute('aria-hidden', 'true');
-    html.classList.remove('ah-lock');
+    if (!ui.veil || !ui.veil.classList.contains('is-open')) return;
+    ui.veil.classList.remove('is-open');
+    ui.veil.setAttribute('aria-hidden', 'true');
+    html.classList.remove('hb-lock');
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* элемент мог исчезнуть */ } }
   }
 
@@ -973,67 +971,71 @@ var ADS_HUB_CONFIG = {
   }
 
   /* ==========================================================================
-     ДИСКЛЕЙМЕР И СБОРКА СТРАНИЦЫ
+     СБОРКА СТРАНИЦЫ
      ========================================================================== */
-  function legal() {
-    var sec = el('section', 'ah-sec');
-    sec.appendChild(el('h2', 'ah-h2', t('s5')));
-    var box = el('div', 'ah-legal');
-    box.appendChild(el('p', null, st.market === 'ru' ? t('legal') : t('legalW')));
-    sec.appendChild(box);
-    return sec;
-  }
-
   function head() {
-    var h = el('header', 'ah-head');
-    h.appendChild(el('p', 'ah-eyebrow', t('eyebrow')));
-    h.appendChild(el('h1', 'ah-title', t('title')));
-    h.appendChild(el('p', 'ah-sub', t('sub')));
-    h.appendChild(el('p', 'ah-lead', t('lead')));
+    var h = el('header', 'hb-head');
+    h.appendChild(el('p', 'hb-eyebrow', t('eyebrow')));
+    h.appendChild(el('h1', 'hb-h1 hb-ttl', t('title')));
+    h.appendChild(el('p', 'hb-sub', t('sub')));
+    h.appendChild(el('p', 'hb-lead', t('lead')));
     return h;
   }
 
-  function tabs() {
-    var wrap = el('div', 'ah-tabs');
+  function market() {
+    var wrap = el('div', 'hb-mkts');
     wrap.setAttribute('role', 'tablist');
     wrap.setAttribute('aria-label', t('tabs'));
-    [['ru', t('tabRu')], ['world', t('tabWorld')]].forEach(function (m) {
-      var b = el('button', 'ah-tab', m[1]);
+    [['world', t('tabWorld')], ['ru', t('tabRu')]].forEach(function (m) {
+      var b = el('button', 'hb-mk', m[1]);
       b.type = 'button';
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', st.market === m[0] ? 'true' : 'false');
-      b.addEventListener('click', function () { if (st.market !== m[0]) { st.market = m[0]; render(); } });
+      b.addEventListener('click', function () {
+        if (st.market === m[0]) return;
+        st.market = m[0];
+        ensurePayment();
+        syncUrl();
+        render();
+      });
       wrap.appendChild(b);
     });
     return wrap;
   }
 
-  function render(focusName) {
+  function legal() {
+    var sec = el('section', 'hb-sec');
+    sec.appendChild(el('h2', 'hb-h2', t('s3')));
+    var box = el('div', 'hb-legal');
+    box.appendChild(el('p', null, st.market === 'ru' ? t('legalRu') : t('legalWorld')));
+    sec.appendChild(box);
+    return sec;
+  }
+
+  function render() {
+    ensurePayment();
     root.textContent = '';
-    var wrap = el('div', 'ah');
+    var wrap = el('div', 'hb');
     wrap.appendChild(head());
-    wrap.appendChild(tabs());
-    wrap.appendChild(showcase());
-    wrap.appendChild(tariffs());
+    wrap.appendChild(market());
+    wrap.appendChild(plans());
     wrap.appendChild(briefForm());
     wrap.appendChild(legal());
     root.appendChild(wrap);
-    if (focusName) {
-      var f = root.querySelector('[name="' + focusName + '"]');
-      if (f) f.focus({ preventScroll: true });
-    }
   }
 
   function init() {
     injectStyle();
-    if (!/^(ru|world)$/.test(st.market)) st.market = 'ru';
+    readUrl();
+    ensurePayment();
     render();
+    if (wantScroll) window.setTimeout(scrollToBrief, 120);   // слот из ссылки уже подставлен — показываем форму
   }
 
   // язык изменился: страница перерисовывается, введённые данные сохраняются; бриф в открытом окне переводится
   function onLang() {
     render();
-    if (ui.modal && ui.modal.classList.contains('is-open')) {
+    if (ui.veil && ui.veil.classList.contains('is-open')) {
       ui.briefText = buildBrief();
       fillModal();
     }
@@ -1043,5 +1045,10 @@ var ADS_HUB_CONFIG = {
 
   init();
 
-  window.GildspineAdsHub = { version: '1.0.0', config: CFG, setMarket: function (m) { st.market = m === 'world' ? 'world' : 'ru'; render(); } };
+  window.GildspineAdsHub = {
+    version: '2.0.0',
+    config: CFG,
+    setMarket: function (m) { st.market = m === 'ru' ? 'ru' : 'world'; ensurePayment(); syncUrl(); render(); },
+    selectService: function (id) { st.form.service = svc(id).id; render(); scrollToBrief(); }
+  };
 })();
