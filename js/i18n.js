@@ -50,7 +50,7 @@
       'nav.support': 'Поддержать',
       'nav.about': 'О проекте',
       'nav.contact': 'Связаться',
-      'nav.ads': 'Реклама'
+      'nav.ads': 'Реклама', 
 
 
 
@@ -80,7 +80,7 @@
       'nav.support': 'Support',
       'nav.about': 'About',
       'nav.contact': 'Contact',
-      'nav.ads': 'Ads'
+      'nav.ads': 'Ads', 
 
 
       /* Footer */
