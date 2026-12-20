@@ -185,6 +185,33 @@
       html { scroll-behavior: auto; }
       * { transition-duration: .01ms !important; }
     }
+    @media (max-width: 600px) {
+  .header__inner {
+    padding: 0 10px !important;
+    gap: 6px !important;
+  }
+  .header__left {
+    gap: 6px !important;
+    min-width: 0 !important;
+  }
+  .back {
+    padding: 0 8px !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  .logo {
+    font-size: 13px !important;
+    letter-spacing: 0.08em !important;
+    white-space: nowrap !important;
+  }
+  [data-set-lang] {
+    padding: 4px 7px !important;
+    font-size: 10px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+  }
+}
   </style>
 </head>
 
