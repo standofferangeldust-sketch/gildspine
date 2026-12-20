@@ -50,6 +50,9 @@
       'nav.support': 'Поддержать',
       'nav.about': 'О проекте',
       'nav.contact': 'Связаться',
+      'nav.ads': 'Реклама'
+
+
 
       /* Подвал */
       'footer.slogan': 'Stay Gold',
@@ -57,7 +60,8 @@
       'footer.navTitle': 'Навигация',
       'footer.followTitle': 'Следите за нами',
       'footer.rights': 'Все права защищены.',
-      'footer.backToTop': 'Наверх'
+      'footer.backToTop': 'Наверх', 
+      'footer.ads': 'Реклама и партнёрство',
     },
 
     en: {
@@ -76,6 +80,8 @@
       'nav.support': 'Support',
       'nav.about': 'About',
       'nav.contact': 'Contact',
+      'nav.ads': 'Ads'
+
 
       /* Footer */
       'footer.slogan': 'Stay Gold',
@@ -83,7 +89,8 @@
       'footer.navTitle': 'Navigation',
       'footer.followTitle': 'Follow us',
       'footer.rights': 'All rights reserved.',
-      'footer.backToTop': 'Back to top'
+      'footer.backToTop': 'Back to top', 
+      'footer.ads': 'Advertising & Partnership'
     }
   };
 
