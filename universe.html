@@ -566,16 +566,6 @@
       filter: blur(1.8px);
       user-select: none;
     }
-    /* Убираем // АРХИВ РАСКОЛА и ставим CHRONICLES OF THE RIFT по центру */
-#chronicle [class*="eyebrow"], .chronicle [class*="eyebrow"], [class*="chron"] [class*="eyebrow"], [class*="timeline"] [class*="eyebrow"] {
-  display: none !important;
-}
-#chronicle [class*="sub"], .chronicle [class*="sub"], [class*="chron"] [class*="sub"], [class*="timeline"] [class*="sub"] {
-  display: block !important;
-  width: 100% !important;
-  text-align: center !important;
-  margin: 6px auto 14px !important;
-}
   </style>
 
   <!-- i18n подключается БЕЗ defer: словарь страницы регистрируется до перевода DOM -->
@@ -1076,5 +1066,27 @@
 <script src="js/lore-web.js"></script>
 <script src="js/events-calendar.js"></script>
 <script src="js/gild-tops.js"></script>
+<script>
+(function() {
+  function fixChronicleHead() {
+    document.querySelectorAll('span, p, div, h3, h4').forEach(function(el) {
+      if (el.children.length > 0) return;
+      var txt = (el.textContent || '').trim();
+      if (txt.indexOf('АРХИВ РАСКОЛА') !== -1 || txt.indexOf('RIFT ARCHIVE') !== -1) {
+        el.style.display = 'none';
+      }
+      if (txt === 'CHRONICLES OF THE RIFT') {
+        el.style.display = 'block';
+        el.style.width = '100%';
+        el.style.textAlign = 'center';
+        el.style.margin = '6px auto 14px';
+      }
+    });
+  }
+  setTimeout(fixChronicleHead, 100);
+  document.addEventListener('DOMContentLoaded', fixChronicleHead);
+  document.addEventListener('click', function() { setTimeout(fixChronicleHead, 80); });
+})();
+</script>
 </body>
 </html>
