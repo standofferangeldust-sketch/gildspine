@@ -193,7 +193,13 @@
     discord: {
       d: '<path d="M-40,-27 Q-22,-38 -9,-34 H9 Q22,-38 40,-27 Q47,-7 45,20 Q29,33 20,33 L13,24 Q0,28 -13,24 L-20,33 Q-29,33 -45,20 Q-47,-7 -40,-27Z"/>',
       cut: '<ellipse cx="-16" cy="2" rx="9" ry="11"/><ellipse cx="16" cy="2" rx="9" ry="11"/>'
-    }
+    },
+     bandlink: {
+  d: '<path d="M-12,-28 H8 C24,-28 24,-4 8,-4 H-12 Z M-12,-2 H12 C28,-2 28,26 12,26 H-12 Z"' + S9 + '/>'
+},
+hypeddit: {
+  d: '<path d="M-24,-28 V28 M24,-28 V28 M-24,0 H24"' + S9 + '/>'
+}
   };
 
   var maskUid = 0;
@@ -334,7 +340,9 @@
     ['tiktok', /(^|\.)tiktok\.com$/],
     ['discord', /(^|\.)(discord\.(gg|com|gift)|discordapp\.com)$/],
     ['pinterest', /(^|\.)(pinterest\.[a-z.]+|pin\.it)$/],
-    ['vk', /(^|\.)(vk\.com|vk\.ru|vk\.cc|vkontakte\.ru)$/]
+    ['vk', /(^|\.)(vk\.com|vk\.ru|vk\.cc|vkontakte\.ru)$/],
+    ['bandlink', /band\.link|bandlink/],
+    ['hypeddit', /hypeddit/]
   ];
 
   // названия в тексте, href, data-атрибутах (без учёта регистра); VK проверяется последним,
@@ -433,6 +441,7 @@
     else cfg = d.fallback;
     if (!cfg.name) { // запасной вариант: имя из текста кнопки или домена
       var nm = (a.textContent || '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+      nm = nm.replace(/^[A-ZА-Я]{2}(?=[A-ZА-Я][a-zа-я])/, '');
       if (!nm || nm.length > 24) { try { nm = new URL(a.href).hostname.replace(/^www\./, ''); } catch (e) { nm = 'Link'; } }
       cfg = Object.assign({}, cfg, { name: nm });
     }
