@@ -49,7 +49,7 @@
     {
       id: 'new-year', type: 'holiday', recurring: true, month: 12, day: 31, accentColor: '#ffd700',
       titleRu: 'Новый год', titleEn: 'New Year’s Eve',
-      descRu: 'Ночь, когда частоты года сливаются в одну ноту. Загляните в футер сайта — Снеговик-Хранитель ждёт с поздравлением.',
+      descRu: 'Ночь, когда частоты года сливаются в одну ноту.',
       descEn: 'The night when the frequencies of the year merge into one note. Look in the footer — the Snowman Keeper waits with a greeting.'
     },
     {
@@ -113,7 +113,7 @@
      ========================================================================== */
   var TXT = {
     ru: {
-      eyebrow: '', title: 'КАЛЕНДАРЬ СОБЫТИЙ', sub: '',
+      title: 'КАЛЕНДАРЬ СОБЫТИЙ',
       lead: 'Праздники, дни героев и релизы вселенной. Даты сами переезжают на следующий год.',
       all: 'Все', holiday: 'Праздники', lore: 'Дни героев / Лор', release: 'Релизы', filters: 'Фильтр событий',
       next: 'БЛИЖАЙШЕЕ СОБЫТИЕ', today: 'СЕГОДНЯ', todayFull: 'СЕГОДНЯ / HAPPENING NOW', upcoming: 'ПРЕДСТОЯЩИЕ',
@@ -122,7 +122,7 @@
       in: 'через', yearly: 'ежегодно', dayShort: 'дн.', type_holiday: 'ПРАЗДНИК', type_lore: 'ЛОР', type_release: 'РЕЛИЗ'
     },
     en: {
-      eyebrow: '', title: 'CHRONO CALENDAR', sub: '',
+      title: 'CHRONO CALENDAR',
       lead: 'Holidays, heroes’ days and releases of the universe. Dates move to the next year on their own.',
       all: 'All', holiday: 'Holidays', lore: 'Heroes / Lore', release: 'Releases', filters: 'Event filter',
       next: 'NEXT EVENT', today: 'TODAY', todayFull: 'HAPPENING NOW / СЕГОДНЯ', upcoming: 'UPCOMING',
