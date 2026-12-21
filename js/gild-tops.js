@@ -1442,6 +1442,7 @@ var GILD_TOPS_CONFIG = {
     config: CFG,
     resetVotes: function () { store = { mine: {} }; saveStore(); if (voteBox && voteBox.paint) voteBox.paint(); if (root) render(); }
   };
+})();
    // Очистка технических комментариев и мелких приписок через точку в топах
 (function () {
   var st = document.createElement('style');
