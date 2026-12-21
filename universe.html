@@ -1068,14 +1068,19 @@
 <script src="js/gild-tops.js"></script>
 <script>
 (function() {
-  function fixChronicleHead() {
+  function fixUniverseHeads() {
     document.querySelectorAll('span, p, div, h3, h4').forEach(function(el) {
       if (el.children.length > 0) return;
       var txt = (el.textContent || '').trim();
-      if (txt.indexOf('АРХИВ РАСКОЛА') !== -1 || txt.indexOf('RIFT ARCHIVE') !== -1) {
+      if (
+        txt.indexOf('АРХИВ РАСКОЛА') !== -1 ||
+        txt.indexOf('RIFT ARCHIVE') !== -1 ||
+        txt.indexOf('СЕТЬ ЧАСТОТ') !== -1 ||
+        txt.indexOf('FREQUENCY NETWORK') !== -1
+      ) {
         el.style.display = 'none';
       }
-      if (txt === 'CHRONICLES OF THE RIFT') {
+      if (txt === 'CHRONICLES OF THE RIFT' || txt === 'FREQUENCY WEB') {
         el.style.display = 'block';
         el.style.width = '100%';
         el.style.textAlign = 'center';
@@ -1083,9 +1088,10 @@
       }
     });
   }
-  setTimeout(fixChronicleHead, 100);
-  document.addEventListener('DOMContentLoaded', fixChronicleHead);
-  document.addEventListener('click', function() { setTimeout(fixChronicleHead, 80); });
+  setTimeout(fixUniverseHeads, 100);
+  setTimeout(fixUniverseHeads, 400);
+  document.addEventListener('DOMContentLoaded', fixUniverseHeads);
+  document.addEventListener('click', function() { setTimeout(fixUniverseHeads, 80); });
 })();
 </script>
 </body>
