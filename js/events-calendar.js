@@ -113,7 +113,7 @@
      ========================================================================== */
   var TXT = {
     ru: {
-      eyebrow: '// ХРОНО-КАЛЕНДАРЬ', title: 'КАЛЕНДАРЬ СОБЫТИЙ', sub: 'CHRONO CALENDAR',
+      eyebrow: ' ', title: 'КАЛЕНДАРЬ СОБЫТИЙ', sub: 'CHRONO CALENDAR',
       lead: 'Праздники, дни героев и релизы вселенной. Даты сами переезжают на следующий год.',
       all: 'Все', holiday: 'Праздники', lore: 'Дни героев / Лор', release: 'Релизы', filters: 'Фильтр событий',
       next: 'БЛИЖАЙШЕЕ СОБЫТИЕ', today: 'СЕГОДНЯ', todayFull: 'СЕГОДНЯ / HAPPENING NOW', upcoming: 'ПРЕДСТОЯЩИЕ',
@@ -122,7 +122,7 @@
       in: 'через', yearly: 'ежегодно', dayShort: 'дн.', type_holiday: 'ПРАЗДНИК', type_lore: 'ЛОР', type_release: 'РЕЛИЗ'
     },
     en: {
-      eyebrow: '// CHRONO CALENDAR', title: 'CHRONO CALENDAR', sub: 'CALENDAR OF EVENTS',
+      eyebrow: ' ', title: 'CHRONO CALENDAR', sub: 'CALENDAR OF EVENTS',
       lead: 'Holidays, heroes’ days and releases of the universe. Dates move to the next year on their own.',
       all: 'All', holiday: 'Holidays', lore: 'Heroes / Lore', release: 'Releases', filters: 'Event filter',
       next: 'NEXT EVENT', today: 'TODAY', todayFull: 'HAPPENING NOW / СЕГОДНЯ', upcoming: 'UPCOMING',
