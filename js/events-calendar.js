@@ -49,7 +49,7 @@
     {
       id: 'new-year', type: 'holiday', recurring: true, month: 12, day: 31, accentColor: '#ffd700',
       titleRu: 'Новый год', titleEn: 'New Year’s Eve',
-      descRu: 'Ночь, когда частоты года сливаются в одну ноту.',
+      descRu: 'Ночь, когда частоты года сливаются в одну ноту. Загляните в футер сайта — Снеговик-Хранитель ждёт с поздравлением.',
       descEn: 'The night when the frequencies of the year merge into one note. Look in the footer — the Snowman Keeper waits with a greeting.'
     },
     {
@@ -113,7 +113,7 @@
      ========================================================================== */
   var TXT = {
     ru: {
-      eyebrow: ' ', title: 'ХРОНО-КАЛЕНДАРЬ', sub: ' ',
+      eyebrow: '// ХРОНО-КАЛЕНДАРЬ', title: 'КАЛЕНДАРЬ СОБЫТИЙ', sub: 'CHRONO CALENDAR',
       lead: 'Праздники, дни героев и релизы вселенной. Даты сами переезжают на следующий год.',
       all: 'Все', holiday: 'Праздники', lore: 'Дни героев / Лор', release: 'Релизы', filters: 'Фильтр событий',
       next: 'БЛИЖАЙШЕЕ СОБЫТИЕ', today: 'СЕГОДНЯ', todayFull: 'СЕГОДНЯ / HAPPENING NOW', upcoming: 'ПРЕДСТОЯЩИЕ',
@@ -122,7 +122,7 @@
       in: 'через', yearly: 'ежегодно', dayShort: 'дн.', type_holiday: 'ПРАЗДНИК', type_lore: 'ЛОР', type_release: 'РЕЛИЗ'
     },
     en: {
-      eyebrow: ' ', title: 'CHRONO CALENDAR', sub: ' ',
+      eyebrow: '// CHRONO CALENDAR', title: 'CHRONO CALENDAR', sub: 'CALENDAR OF EVENTS',
       lead: 'Holidays, heroes’ days and releases of the universe. Dates move to the next year on their own.',
       all: 'All', holiday: 'Holidays', lore: 'Heroes / Lore', release: 'Releases', filters: 'Event filter',
       next: 'NEXT EVENT', today: 'TODAY', todayFull: 'HAPPENING NOW / СЕГОДНЯ', upcoming: 'UPCOMING',
@@ -636,14 +636,5 @@
     events: EVENTS_LIST,
     // для проверки: показать список так, как он выглядел бы в заданный день, например new Date(2026, 11, 31)
     preview: function (date) { return buildList(date || new Date()); }
-   var centerStyle = document.createElement('style');
-centerStyle.textContent = [
-  '#gild-calendar-root [class*="eyebrow"], #gild-calendar-root [class*="sub"], [id*="calendar"] [class*="eyebrow"], [id*="calendar"] [class*="sub"] { display: none !important; }',
-  '#gild-calendar-root, #gild-calendar-root header, [id*="calendar"] header, [id*="calendar"] [class*="head"], [id*="calendar"] [class*="top"] { text-align: center !important; align-items: center !important; justify-content: center !important; }',
-  '#gild-calendar-root h2, [id*="calendar"] h2, [id*="calendar"] [class*="title"] { text-align: center !important; margin-left: auto !important; margin-right: auto !important; }',
-  '#gild-calendar-root p, [id*="calendar"] p, [id*="calendar"] [class*="lead"] { text-align: center !important; margin-left: auto !important; margin-right: auto !important; max-width: 680px !important; }',
-  '#gild-calendar-root [class*="filter"], [id*="calendar"] [class*="filter"] { justify-content: center !important; }'
-].join('\n');
-document.head.appendChild(centerStyle);
   };
 })();
