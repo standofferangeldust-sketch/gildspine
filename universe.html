@@ -566,6 +566,16 @@
       filter: blur(1.8px);
       user-select: none;
     }
+    /* Убираем // АРХИВ РАСКОЛА и ставим CHRONICLES OF THE RIFT по центру */
+#chronicle [class*="eyebrow"], .chronicle [class*="eyebrow"], [class*="chron"] [class*="eyebrow"], [class*="timeline"] [class*="eyebrow"] {
+  display: none !important;
+}
+#chronicle [class*="sub"], .chronicle [class*="sub"], [class*="chron"] [class*="sub"], [class*="timeline"] [class*="sub"] {
+  display: block !important;
+  width: 100% !important;
+  text-align: center !important;
+  margin: 6px auto 14px !important;
+}
   </style>
 
   <!-- i18n подключается БЕЗ defer: словарь страницы регистрируется до перевода DOM -->
