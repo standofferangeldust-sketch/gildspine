@@ -636,5 +636,15 @@
     events: EVENTS_LIST,
     // для проверки: показать список так, как он выглядел бы в заданный день, например new Date(2026, 11, 31)
     preview: function (date) { return buildList(date || new Date()); }
-  };
+        };
+     var centerStyle = document.createElement('style');
+centerStyle.textContent = [
+  '#gild-calendar-root [class*="eyebrow"], [id*="calendar"] [class*="eyebrow"] { display: none !important; }',
+  '#gild-calendar-root [class*="sub"], [id*="calendar"] [class*="sub"] { display: block !important; width: 100% !important; text-align: center !important; margin: 6px auto 14px !important; }',
+  '#gild-calendar-root header, [id*="calendar"] header, [id*="calendar"] [class*="head"], [id*="calendar"] [class*="top"] { text-align: center !important; align-items: center !important; justify-content: center !important; flex-direction: column !important; }',
+  '#gild-calendar-root h2, [id*="calendar"] h2, [id*="calendar"] [class*="title"] { text-align: center !important; width: 100% !important; margin-left: auto !important; margin-right: auto !important; }',
+  '#gild-calendar-root p, [id*="calendar"] p, [id*="calendar"] [class*="lead"] { text-align: center !important; margin-left: auto !important; margin-right: auto !important; max-width: 680px !important; }',
+  '#gild-calendar-root [class*="filter"], [id*="calendar"] [class*="filter"] { justify-content: center !important; }'
+].join('\n');
+document.head.appendChild(centerStyle);
 })();
