@@ -588,7 +588,6 @@
 
     /* Дистрибуция музыки — общие страницы артиста */
     music: {
-      bandlab:   'https://www.bandlab.com/REPLACE_BANDLAB_PROFILE',
       bandlink:  'https://band.link/REPLACE_BANDLINK_PROFILE',
       hypeddit:  'https://hypeddit.com/REPLACE_HYPEDDIT_PROFILE'
     },
