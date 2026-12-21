@@ -1442,4 +1442,38 @@ var GILD_TOPS_CONFIG = {
     config: CFG,
     resetVotes: function () { store = { mine: {} }; saveStore(); if (voteBox && voteBox.paint) voteBox.paint(); if (root) render(); }
   };
+   // Очистка технических комментариев и мелких приписок через точку в топах
+(function () {
+  var st = document.createElement('style');
+  st.textContent = [
+    '.gt-dot, .gt-tag-inline, [class*="gt-head"] small, [class*="gt-title"] span, [class*="gt-sub"] { display: none !important; }'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  function cleanTopTexts() {
+    document.querySelectorAll('[class*="gt-"]').forEach(function (el) {
+      if (el.children.length === 0 && el.textContent) {
+        var t = el.textContent;
+        // Убираем приписки через точку (• ВЫБОР АВТОРА, • АВТО-ЧАРТ ПО ГОЛОСАМ и т.д.)
+        if (t.indexOf('•') !== -1) {
+          el.textContent = t.split('•')[0].trim();
+        }
+        // Убираем технические подсказки про js/data.js, конфиг и браузер
+        t = el.textContent
+          .replace(/Обложки\s*[—-]\s*из\s*js\/data\.js\.?/gi, '')
+          .replace(/Пути к картинкам\s*[—-]\s*в конфиге,?/gi, '')
+          .replace(/Замените шаблоны настоящими цитатами\.?/gi, '')
+          .replace(/Голоса хранятся в вашем браузере\.?/gi, '')
+          .trim();
+        el.textContent = t;
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(cleanTopTexts, 60); });
+  } else {
+    setTimeout(cleanTopTexts, 60);
+  }
+  document.addEventListener('click', function () { setTimeout(cleanTopTexts, 80); });
 })();
