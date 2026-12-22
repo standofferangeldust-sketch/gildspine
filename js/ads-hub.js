@@ -1051,4 +1051,36 @@ var ADS_HUB_CONFIG = {
     setMarket: function (m) { st.market = m === 'ru' ? 'ru' : 'world'; ensurePayment(); syncUrl(); render(); },
     selectService: function (id) { st.form.service = svc(id).id; render(); scrollToBrief(); }
   };
+   // Синхронизация прайса и брифа с верхними кнопками смены языка RU / EN
+(function () {
+  function syncAdsLang() {
+    var lang = (window.GildspineI18n && window.GildspineI18n.getLang)
+      ? window.GildspineI18n.getLang()
+      : (localStorage.getItem('gildspine-lang') || localStorage.getItem('gildspine_lang') || 'ru');
+
+    // Если в ads-hub.js есть функция перерисовки render() — вызываем её
+    if (typeof render === 'function') {
+      try { render(); } catch (e) {}
+    }
+
+    // Переводим юридический дисклеймер для вкладки World на русский, если выбран язык RU
+    if (lang === 'ru') {
+      document.querySelectorAll('#ads-hub-root p, #ads-hub-root div').forEach(function (el) {
+        if (el.children.length === 0 && el.textContent && el.textContent.indexOf('The advertiser is solely responsible') !== -1) {
+          el.textContent = 'Рекламодатель несёт полную ответственность за содержание, достоверность и законность рекламы в каждой юрисдикции, где она демонстрируется. GILDSPINE не гарантирует качество рекламируемых продуктов или услуг и не несёт ответственности за любой ущерб, возникший в результате их использования. GILDSPINE вправе отказать в размещении или удалить его по собственному усмотрению. Прайс-лист не является публичной офертой: итоговая стоимость и условия подтверждаются отдельно.';
+        }
+      });
+    }
+  }
+
+  document.addEventListener('gildspine:languagechange', function () {
+    setTimeout(syncAdsLang, 30);
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('[data-set-lang]')) {
+      setTimeout(syncAdsLang, 40);
+    }
+  });
+  setTimeout(syncAdsLang, 120);
+})();
 })();
