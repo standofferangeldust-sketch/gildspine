@@ -785,4 +785,32 @@ hypeddit: {
     data: SOCIAL_GATE_DATA,
     close: close
   };
+   // Облегчаем модальное окно соцсетей: убираем простыню дисклеймера/документов и рамку вокруг текста галочки
+(function () {
+  var st = document.createElement('style');
+  st.textContent = [
+    /* Скрываем громоздкий блок дисклеймера и прикреплённые документы внутри окна */
+    '[class*="gate"] [class*="disclaimer"], [class*="gate"] [class*="docs"], [class*="gate"] [class*="legal-box"], [class*="gate"] [class*="warn"] { display: none !important; }',
+    /* Убираем подсветку и рамку вокруг текста при нажатии на галочку */
+    '[class*="gate"] label, [class*="gate"] [class*="agree"], [class*="gate"] [class*="check"] { border: none !important; background: transparent !important; box-shadow: none !important; outline: none !important; padding-left: 0 !important; padding-right: 0 !important; }'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  function simplifyGateModal() {
+    document.querySelectorAll('div, section').forEach(function (el) {
+      if (el.children.length === 0 && el.textContent) {
+        var t = el.textContent.trim();
+        if (t === 'ДИСКЛЕЙМЕР И ОТКАЗ ОТ ОТВЕТСТВЕННОСТИ' || t === 'ПРИКРЕПЛЁННЫЕ ДОКУМЕНТЫ' || t === 'DISCLAIMER AND LIMITATION OF LIABILITY' || t === 'ATTACHED DOCUMENTS') {
+          var box = el.parentElement;
+          if (box && box.tagName !== 'BODY') box.style.display = 'none';
+        }
+      }
+    });
+  }
+
+  document.addEventListener('click', function () {
+    setTimeout(simplifyGateModal, 20);
+    setTimeout(simplifyGateModal, 100);
+  });
+})();
 })();
