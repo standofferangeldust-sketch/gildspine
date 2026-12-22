@@ -785,32 +785,53 @@ hypeddit: {
     data: SOCIAL_GATE_DATA,
     close: close
   };
-   // Облегчаем модальное окно соцсетей: убираем простыню дисклеймера/документов и рамку вокруг текста галочки
+   // Железное упрощение модального окна соцсетей (убираем дисклеймер, документы и рамку при галочке)
 (function () {
-  var st = document.createElement('style');
-  st.textContent = [
-    /* Скрываем громоздкий блок дисклеймера и прикреплённые документы внутри окна */
-    '[class*="gate"] [class*="disclaimer"], [class*="gate"] [class*="docs"], [class*="gate"] [class*="legal-box"], [class*="gate"] [class*="warn"] { display: none !important; }',
-    /* Убираем подсветку и рамку вокруг текста при нажатии на галочку */
-    '[class*="gate"] label, [class*="gate"] [class*="agree"], [class*="gate"] [class*="check"] { border: none !important; background: transparent !important; box-shadow: none !important; outline: none !important; padding-left: 0 !important; padding-right: 0 !important; }'
-  ].join('\n');
-  document.head.appendChild(st);
+  function cleanSocialGate() {
+    var overlays = document.querySelectorAll('[role="dialog"], [class*="modal"], [id*="modal"], [class*="gate"], [id*="gate"]');
+    overlays.forEach(function (modal) {
+      if (modal.offsetParent === null && getComputedStyle(modal).display === 'none') return;
 
-  function simplifyGateModal() {
-    document.querySelectorAll('div, section').forEach(function (el) {
-      if (el.children.length === 0 && el.textContent) {
-        var t = el.textContent.trim();
-        if (t === 'ДИСКЛЕЙМЕР И ОТКАЗ ОТ ОТВЕТСТВЕННОСТИ' || t === 'ПРИКРЕПЛЁННЫЕ ДОКУМЕНТЫ' || t === 'DISCLAIMER AND LIMITATION OF LIABILITY' || t === 'ATTACHED DOCUMENTS') {
-          var box = el.parentElement;
-          if (box && box.tagName !== 'BODY') box.style.display = 'none';
+      // 1. Находим и прячем блоки с дисклеймером и документами
+      modal.querySelectorAll('div, section').forEach(function (box) {
+        var txt = (box.textContent || '');
+        var hasDisclaimer = txt.indexOf('ДИСКЛЕЙМЕР И ОТКАЗ') !== -1 || txt.indexOf('DISCLAIMER AND') !== -1;
+        var hasDocs = txt.indexOf('ПРИКРЕПЛЁННЫЕ ДОКУМЕНТЫ') !== -1 || txt.indexOf('ATTACHED DOCUMENTS') !== -1;
+        // Прячем только внутренний контейнер блока (не всю модалку целиком!)
+        if ((hasDisclaimer || hasDocs) && box.querySelector('input[type="checkbox"]') === null && box.offsetHeight < 350) {
+          box.style.setProperty('display', 'none', 'important');
+        }
+      });
+
+      // 2. Убираем рамку, подсветку и фон вокруг текста при нажатии на галочку
+      var cb = modal.querySelector('input[type="checkbox"]');
+      if (cb) {
+        var wrap = cb.closest('label') || cb.parentElement;
+        if (wrap) {
+          wrap.style.setProperty('border', 'none', 'important');
+          wrap.style.setProperty('background', 'transparent', 'important');
+          wrap.style.setProperty('box-shadow', 'none', 'important');
+          wrap.style.setProperty('outline', 'none', 'important');
+          wrap.style.setProperty('padding', '6px 0', 'important');
+        }
+        // На всякий случай ставим наблюдатель за изменением класса/стиля при клике на чекбокс
+        if (!cb.dataset.gildCleanBound) {
+          cb.dataset.gildCleanBound = '1';
+          cb.addEventListener('change', function () {
+            if (wrap) {
+              wrap.style.setProperty('border', 'none', 'important');
+              wrap.style.setProperty('background', 'transparent', 'important');
+              wrap.style.setProperty('box-shadow', 'none', 'important');
+            }
+          });
         }
       }
     });
   }
 
-  document.addEventListener('click', function () {
-    setTimeout(simplifyGateModal, 20);
-    setTimeout(simplifyGateModal, 100);
-  });
+  var obs = new MutationObserver(cleanSocialGate);
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true, attributes: true });
+  else document.addEventListener('DOMContentLoaded', function () { obs.observe(document.body, { childList: true, subtree: true, attributes: true }); });
+  document.addEventListener('click', function () { setTimeout(cleanSocialGate, 10); });
 })();
 })();
