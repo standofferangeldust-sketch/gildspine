@@ -785,20 +785,24 @@ hypeddit: {
     data: SOCIAL_GATE_DATA,
     close: close
   };
-   // Железное упрощение модального окна соцсетей (убираем дисклеймер, документы и рамку при галочке)
+  // Железное упрощение модального окна соцсетей (оставляем превью-картинку, убираем только дисклеймер, документы и рамку галочки)
 (function () {
   function cleanSocialGate() {
     var overlays = document.querySelectorAll('[role="dialog"], [class*="modal"], [id*="modal"], [class*="gate"], [id*="gate"]');
     overlays.forEach(function (modal) {
       if (modal.offsetParent === null && getComputedStyle(modal).display === 'none') return;
 
-      // 1. Находим и прячем блоки с дисклеймером и документами
+      // 1. Прячем ТОЛЬКО текстовый блок дисклеймера и блок прикреплённых документов (картинку-превью не трогаем!)
       modal.querySelectorAll('div, section').forEach(function (box) {
-        var txt = (box.textContent || '');
-        var hasDisclaimer = txt.indexOf('ДИСКЛЕЙМЕР И ОТКАЗ') !== -1 || txt.indexOf('DISCLAIMER AND') !== -1;
-        var hasDocs = txt.indexOf('ПРИКРЕПЛЁННЫЕ ДОКУМЕНТЫ') !== -1 || txt.indexOf('ATTACHED DOCUMENTS') !== -1;
-        // Прячем только внутренний контейнер блока (не всю модалку целиком!)
-        if ((hasDisclaimer || hasDocs) && box.querySelector('input[type="checkbox"]') === null && box.offsetHeight < 350) {
+        if (box.querySelector('input[type="checkbox"]') !== null) return;
+        // Если внутри есть превью-картинка или заголовок платформы — не трогаем этот блок
+        if (box.querySelector('[class*="preview"], [class*="media"], [class*="cover"], img') !== null) return;
+
+        var txt = (box.textContent || '').trim();
+        var startsWithDisclaimer = txt.indexOf('ДИСКЛЕЙМЕР И ОТКАЗ') === 0 || txt.indexOf('DISCLAIMER AND') === 0;
+        var startsWithDocs = txt.indexOf('ПРИКРЕПЛЁННЫЕ ДОКУМЕНТЫ') === 0 || txt.indexOf('ATTACHED DOCUMENTS') === 0;
+
+        if (startsWithDisclaimer || startsWithDocs) {
           box.style.setProperty('display', 'none', 'important');
         }
       });
@@ -814,7 +818,6 @@ hypeddit: {
           wrap.style.setProperty('outline', 'none', 'important');
           wrap.style.setProperty('padding', '6px 0', 'important');
         }
-        // На всякий случай ставим наблюдатель за изменением класса/стиля при клике на чекбокс
         if (!cb.dataset.gildCleanBound) {
           cb.dataset.gildCleanBound = '1';
           cb.addEventListener('change', function () {
