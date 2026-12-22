@@ -455,24 +455,6 @@
       text-align: center;
       padding-block: 3rem;
     }
-    /* Размещаем блок "Слушать на площадках" в левой колонке под обложкой на ПК */
-@media (min-width: 900px) {
-  .track-layout, .track-detail__grid, .track-grid, main .container > div:first-of-type {
-    display: grid !important;
-    grid-template-columns: 1fr 1.15fr !important;
-    align-items: start !important;
-    column-gap: 36px !important;
-  }
-  #track-platforms-root, [id*="track-platforms"], [class*="track-platforms"] {
-    grid-column: 1 !important;
-    margin-top: -220px !important;
-    max-width: 100% !important;
-  }
-  #track-platforms-root [class*="grid"], [id*="track-platforms"] [class*="grid"], [class*="track-platforms"] > div:last-child {
-    grid-template-columns: 1fr !important;
-    gap: 14px !important;
-  }
-}
   </style>
 
   <!-- i18n подключается БЕЗ defer: словарь страницы регистрируется до перевода DOM -->
@@ -1048,5 +1030,32 @@
   <script src="js/artifacts3d.js"></script>
   <script src="js/track-platforms.js"></script>
   <script src="js/gild-tops.js"></script>
+  <script>
+(function() {
+  function movePlatformsUnderCover() {
+    if (window.innerWidth < 900) return;
+    var platforms = document.getElementById('track-platforms-root') || document.querySelector('[id*="platform"], [class*="platform"]');
+    if (!platforms) {
+      document.querySelectorAll('h2, h3, span, div').forEach(function(el) {
+        if (!platforms && el.children.length === 0 && (el.textContent || '').trim().toUpperCase().indexOf('СЛУШАТЬ НА ПЛОЩАДКАХ') !== -1) {
+          platforms = el.closest('section') || el.parentElement;
+        }
+      });
+    }
+    var cover = document.querySelector('.track-cover, [class*="track__cover"], [class*="track-art"], [class*="cover-wrap"], main img');
+    if (platforms && cover) {
+      var leftCol = cover.closest('[class*="media"], [class*="left"], [class*="col"], [class*="cover"]') || cover.parentElement;
+      if (leftCol && !leftCol.contains(platforms)) {
+        platforms.style.marginTop = '24px';
+        platforms.style.width = '100%';
+        leftCol.appendChild(platforms);
+      }
+    }
+  }
+  setTimeout(movePlatformsUnderCover, 120);
+  setTimeout(movePlatformsUnderCover, 500);
+  window.addEventListener('resize', movePlatformsUnderCover);
+})();
+</script>
 </body>
 </html>
