@@ -364,4 +364,7 @@ var HOME_ADS_CONFIG = {
     config: CFG,
     setMarket: function (m) { market = m === 'ru' ? 'ru' : 'world'; if (started) render(); }
   };
+   var adsEyebrowCenter = document.createElement('style');
+adsEyebrowCenter.textContent = '#home-ads-root [class*="eyebrow"], #home-ads-root [class*="kicker"], #home-ads-root [class*="tag"], #home-ads-root header > span:first-child, #home-ads-root > div > div:first-child > span:first-child { display: block !important; width: 100% !important; text-align: center !important; margin: 0 auto 8px !important; }';
+document.head.appendChild(adsEyebrowCenter);
 })();
