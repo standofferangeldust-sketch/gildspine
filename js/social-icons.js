@@ -930,19 +930,118 @@ hypeddit: {
     pinterest: makeBanner(
       'PINTEREST BOARDS',
       'МУДБОРДЫ РАСКОЛА · ВИЗУАЛЬНЫЙ КОД',
+// Железная вставка чёрно-золотых SVG-баннеров прямо в рамку .sg-media при открытии окна соцсети
+(function () {
+  var NS = 'http://' + 'www.w3.org/2000/svg';
+
+  function makeBanner(title, subtitle, artSvg) {
+    var svg = [
+      '<svg xmlns="' + NS + '" viewBox="0 0 520 150" width="520" height="150">',
+      '<defs>',
+      '<radialGradient id="gGlow" cx="50%" cy="50%" r="60%">',
+      '<stop offset="0%" stop-color="#c9a227" stop-opacity="0.24"/>',
+      '<stop offset="65%" stop-color="#8b0000" stop-opacity="0.16"/>',
+      '<stop offset="100%" stop-color="#0a0a0f" stop-opacity="1"/>',
+      '</radialGradient>',
+      '<linearGradient id="gGold" x1="0%" y1="0%" x2="100%" y2="0%">',
+      '<stop offset="0%" stop-color="#8c6d19"/>',
+      '<stop offset="50%" stop-color="#ffd700"/>',
+      '<stop offset="100%" stop-color="#c9a227"/>',
+      '</linearGradient>',
+      '</defs>',
+      '<rect width="520" height="150" fill="#0a0a0f"/>',
+      '<rect width="520" height="150" fill="url(#gGlow)"/>',
+      '<g stroke="#c9a227" stroke-opacity="0.09" stroke-width="1">',
+      '<line x1="0" y1="30" x2="520" y2="30"/><line x1="0" y1="75" x2="520" y2="75"/><line x1="0" y1="120" x2="520" y2="120"/>',
+      '<line x1="130" y1="0" x2="130" y2="150"/><line x1="260" y1="0" x2="260" y2="150"/><line x1="390" y1="0" x2="390" y2="150"/>',
+      '</g>',
+      '<g fill="none" stroke="url(#gGold)" stroke-width="2">',
+      '<path d="M12,30 V12 H30"/><path d="M490,12 H508 V30"/>',
+      '<path d="M12,120 V138 H30"/><path d="M490,138 H508 V120"/>',
+      '</g>',
+      '<g transform="translate(88, 75)">' + artSvg + '</g>',
+      '<line x1="158" y1="28" x2="158" y2="122" stroke="#c9a227" stroke-opacity="0.35" stroke-width="1"/>',
+      '<text x="182" y="54" fill="#c9a227" font-family="monospace" font-size="10" letter-spacing="3" opacity="0.85">GILDSPINE // OFFICIAL NODE</text>',
+      '<text x="182" y="84" fill="#ffd700" font-family="monospace" font-size="20" font-weight="bold" letter-spacing="3">' + title + '</text>',
+      '<text x="182" y="108" fill="#cfc8ae" font-family="monospace" font-size="11" letter-spacing="1.5" opacity="0.9">' + subtitle + '</text>',
+      '</svg>'
+    ].join('');
+    return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+  }
+
+  var BANNERS = {
+    vk: makeBanner('VK COMMUNITY', 'ОЧАГ СООБЩЕСТВА · АНОНСЫ И АРХИВ',
+      '<circle r="40" fill="none" stroke="#c9a227" stroke-width="1.5" stroke-dasharray="4 3"/>' +
+      '<polygon points="0,-32 28,0 0,32 -28,0" fill="none" stroke="#ffd700" stroke-width="2"/>' +
+      '<path d="M-16,-10 L-7,12 L2,-10 M7,-10 V12 M18,-10 L8,1 L18,12" fill="none" stroke="#ffd700" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'),
+    telegramRu: makeBanner('TELEGRAM · RU', 'ПРЯМОЙ СИГНАЛ · ЗАКРЫТЫЕ НАХОДКИ',
+      '<circle r="42" fill="none" stroke="#c9a227" stroke-opacity="0.35" stroke-width="1"/>' +
+      '<circle r="28" fill="none" stroke="#c9a227" stroke-opacity="0.6" stroke-width="1.2"/>' +
+      '<path d="M20,-16 L-22,0 L-8,6 L-4,20 L4,11 L15,19 Z" fill="none" stroke="#ffd700" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<line x1="-8" y1="6" x2="20" y2="-16" stroke="#ffd700" stroke-width="1.5"/>'),
+    telegramGlobal: makeBanner('TELEGRAM · GLOBAL', 'WORLDWIDE SIGNAL · CHAPTER FRAGMENTS',
+      '<circle r="38" fill="none" stroke="#c9a227" stroke-width="1.4"/>' +
+      '<ellipse rx="18" ry="38" fill="none" stroke="#c9a227" stroke-opacity="0.55" stroke-width="1"/>' +
+      '<line x1="-38" y1="0" x2="38" y2="0" stroke="#c9a227" stroke-opacity="0.55" stroke-width="1"/>' +
+      '<path d="M18,-15 L-18,0 L-6,5 L-3,17 L4,9 L13,16 Z" fill="#0a0a0f" stroke="#ffd700" stroke-width="2" stroke-linejoin="round"/>'),
+    youtube: makeBanner('YOUTUBE ARCHIVE', 'КЛИПЫ · ЛИРИК-ВИДЕО · ХРОНИКИ МИРА',
+      '<rect x="-42" y="-28" width="84" height="56" rx="10" fill="none" stroke="#c9a227" stroke-width="1.8"/>' +
+      '<rect x="-35" y="-21" width="70" height="42" rx="6" fill="none" stroke="#8b0000" stroke-width="1.5"/>' +
+      '<polygon points="-8,-13 -8,13 15,0" fill="none" stroke="#ffd700" stroke-width="2.4" stroke-linejoin="round"/>'),
+    tiktok: makeBanner('TIKTOK FREQUENCIES', 'ВСПЫШКИ ЧАСТОТ · РИТМ И ЗАКУЛИСЬЕ',
+      '<g stroke="#ffd700" stroke-width="3" stroke-linecap="round">' +
+      '<line x1="-32" y1="-8" x2="-32" y2="8"/><line x1="-20" y1="-22" x2="-20" y2="22"/>' +
+      '<line x1="-8" y1="-34" x2="-8" y2="34"/><line x1="4" y1="-16" x2="4" y2="16"/>' +
+      '<line x1="16" y1="-28" x2="16" y2="28"/><line x1="28" y1="-12" x2="28" y2="12"/>' +
+      '</g><circle r="40" fill="none" stroke="#c9a227" stroke-opacity="0.4" stroke-width="1"/>'),
+    discord: makeBanner('DISCORD SANCTUARY', 'СВЯТИЛИЩЕ ФАНАТОВ · ТЕОРИИ И ЭФИР',
+      '<polygon points="0,-40 35,-20 35,20 0,40 -35,20 -35,-20" fill="none" stroke="#c9a227" stroke-width="1.6"/>' +
+      '<polygon points="0,-26 23,-13 23,13 0,26 -23,13 -23,-13" fill="none" stroke="#8b0000" stroke-width="1.5"/>' +
+      '<circle cx="-10" cy="0" r="4.5" fill="#ffd700"/><circle cx="10" cy="0" r="4.5" fill="#ffd700"/>'),
+    pinterest: makeBanner('PINTEREST BOARDS', 'МУДБОРДЫ РАСКОЛА · ВИЗУАЛЬНЫЙ КОД',
       '<rect x="-34" y="-34" width="30" height="30" rx="4" fill="none" stroke="#c9a227" stroke-width="1.6"/>' +
       '<rect x="4" y="-34" width="30" height="20" rx="4" fill="none" stroke="#ffd700" stroke-width="1.6"/>' +
       '<rect x="-34" y="4" width="30" height="30" rx="4" fill="none" stroke="#8b0000" stroke-width="1.8"/>' +
       '<rect x="4" y="-6" width="30" height="40" rx="4" fill="none" stroke="#c9a227" stroke-width="1.6"/>' +
-      '<circle cx="0" cy="0" r="7" fill="#0a0a0f" stroke="#ffd700" stroke-width="2"/>'
-    )
+      '<circle cx="0" cy="0" r="7" fill="#0a0a0f" stroke="#ffd700" stroke-width="2"/>')
   };
 
-  if (window.GildspineSocialIcons && window.GildspineSocialIcons.data) {
-    var d = window.GildspineSocialIcons.data;
-    Object.keys(BANNERS).forEach(function (k) {
-      if (d[k]) d[k].image = BANNERS[k];
-    });
+  function injectGateBanner() {
+    var modal = document.getElementById('sg-modal') || document.querySelector('.sg-modal');
+    if (!modal || getComputedStyle(modal).display === 'none') return;
+
+    var mediaBox = modal.querySelector('.sg-media');
+    if (!mediaBox) return;
+
+    var txt = (modal.textContent || '').toLowerCase();
+    var key = null;
+    if (txt.indexOf('vk') !== -1 || txt.indexOf('вконтакте') !== -1) key = 'vk';
+    else if (txt.indexOf('telegram') !== -1 && (txt.indexOf('рф') !== -1 || txt.indexOf('ru') !== -1)) key = 'telegramRu';
+    else if (txt.indexOf('telegram') !== -1) key = 'telegramGlobal';
+    else if (txt.indexOf('youtube') !== -1) key = 'youtube';
+    else if (txt.indexOf('tiktok') !== -1) key = 'tiktok';
+    else if (txt.indexOf('discord') !== -1) key = 'discord';
+    else if (txt.indexOf('pinterest') !== -1) key = 'pinterest';
+
+    if (!key || !BANNERS[key]) return;
+
+    var img = mediaBox.querySelector('img[data-gild-svg-banner]');
+    if (!img) {
+      mediaBox.innerHTML = '';
+      mediaBox.style.padding = '0';
+      img = document.createElement('img');
+      img.setAttribute('data-gild-svg-banner', '1');
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;border-radius:6px;';
+      mediaBox.appendChild(img);
+    }
+    if (img.getAttribute('src') !== BANNERS[key]) {
+      img.src = BANNERS[key];
+      img.alt = key;
+    }
   }
+
+  var obs = new MutationObserver(injectGateBanner);
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true, attributes: true });
+  document.addEventListener('click', function () { setTimeout(injectGateBanner, 15); setTimeout(injectGateBanner, 90); });
 })();
 })();
