@@ -695,5 +695,67 @@
 <script src="js/tactile-motion.js"></script>
 <script src="js/donate-vault.js"></script>
 <script src="js/gild-tops.js"></script>
+<script>
+(function () {
+  var QR_MAP = [
+    { keys: ['trc20', 'trc-20', 'usdt'], src: 'qr/qr-usdt-trc20.jpg', label: 'USDT TRC-20' },
+    { keys: ['ton'], src: 'qr/qr-ton.jpg', label: 'TON' },
+    { keys: ['sol', 'solana'], src: 'qr/qr-sol.jpg', label: 'Solana' },
+    { keys: ['btc', 'bitcoin'], src: 'qr/qr-btc.jpg', label: 'Bitcoin' },
+    { keys: ['eth', 'ethereum'], src: 'qr/qr-eth.jpg', label: 'Ethereum' }
+  ];
+
+  function injectRealQRs() {
+    var cards = document.querySelectorAll('[class*="crypto"], [class*="wallet"], [class*="coin"], [class*="card"]');
+    cards.forEach(function (card) {
+      if (card.dataset.realQrApplied) return;
+      if (card.offsetHeight > 520 || card.offsetHeight < 60) return;
+
+      var text = (card.textContent || '').toLowerCase();
+      var matched = null;
+
+      for (var i = 0; i < QR_MAP.length; i++) {
+        for (var k = 0; k < QR_MAP[i].keys.length; k++) {
+          if (text.indexOf(QR_MAP[i].keys[k]) !== -1) {
+            matched = QR_MAP[i];
+            break;
+          }
+        }
+        if (matched) break;
+      }
+
+      if (!matched) return;
+      card.dataset.realQrApplied = '1';
+
+      // Если внутри карточки уже есть старая картинка или заглушка QR — заменяем её
+      var existingQr = card.querySelector('img[src*="qr"], [class*="qr"], svg');
+      var box = document.createElement('div');
+      box.style.cssText = 'background:#ffffff;padding:8px;border-radius:8px;width:156px;height:156px;margin:12px auto;box-shadow:0 4px 16px rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;';
+
+      var img = document.createElement('img');
+      img.src = matched.src;
+      img.alt = 'QR ' + matched.label;
+      img.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;border-radius:4px;';
+      box.appendChild(img);
+
+      if (existingQr && existingQr.closest('[class*="qr"]')) {
+        existingQr.closest('[class*="qr"]').replaceWith(box);
+      } else if (existingQr && existingQr.tagName === 'IMG') {
+        existingQr.replaceWith(box);
+      } else {
+        // Вставляем QR-код перед кнопкой копирования или в конец карточки
+        var btn = card.querySelector('button');
+        if (btn && btn.parentNode) btn.parentNode.insertBefore(box, btn);
+        else card.appendChild(box);
+      }
+    });
+  }
+
+  setTimeout(injectRealQRs, 150);
+  setTimeout(injectRealQRs, 600);
+  document.addEventListener('DOMContentLoaded', injectRealQRs);
+  document.addEventListener('click', function () { setTimeout(injectRealQRs, 80); });
+})();
+</script>
 </body>
 </html>
