@@ -837,4 +837,54 @@ hypeddit: {
   else document.addEventListener('DOMContentLoaded', function () { obs.observe(document.body, { childList: true, subtree: true, attributes: true }); });
   document.addEventListener('click', function () { setTimeout(cleanSocialGate, 10); });
 })();
+(function () {
+  var FILES = {
+    vk: 'banners/banner-vk.png',
+    tg_ru: 'banners/banner-tg-ru.png',
+    yt_ru: 'banners/banner-yt-ru.png',
+    tt_ru: 'banners/banner-tt-ru.png',
+    dc_ru: 'banners/banner-dc-ru.png',
+    pin_ru: 'banners/banner-pin-ru.png',
+    tg_gl: 'banners/banner-tg-global.png',
+    yt_gl: 'banners/banner-yt-global.png',
+    tt_gl: 'banners/banner-tt-global.png',
+    dc_gl: 'banners/banner-dc-global.png',
+    pin_gl: 'banners/banner-pin-global.png'
+  };
+
+  function applyPngBanners() {
+    var modal = document.getElementById('sg-modal') || document.querySelector('.sg-modal');
+    if (!modal || getComputedStyle(modal).display === 'none') return;
+    var mediaBox = modal.querySelector('.sg-media');
+    if (!mediaBox) return;
+
+    var txt = (modal.textContent || '').toLowerCase();
+    var isRu = txt.indexOf('рф') !== -1 || txt.indexOf('россия') !== -1 || txt.indexOf('(ru)') !== -1;
+    var key = null;
+
+    if (txt.indexOf('vk') !== -1 || txt.indexOf('вконтакте') !== -1) key = 'vk';
+    else if (txt.indexOf('telegram') !== -1) key = isRu ? 'tg_ru' : 'tg_gl';
+    else if (txt.indexOf('youtube') !== -1) key = isRu ? 'yt_ru' : 'yt_gl';
+    else if (txt.indexOf('tiktok') !== -1) key = isRu ? 'tt_ru' : 'tt_gl';
+    else if (txt.indexOf('discord') !== -1) key = isRu ? 'dc_ru' : 'dc_gl';
+    else if (txt.indexOf('pinterest') !== -1) key = isRu ? 'pin_ru' : 'pin_gl';
+
+    if (!key || !FILES[key]) return;
+
+    var img = mediaBox.querySelector('img[data-gild-png-banner]');
+    if (!img) {
+      mediaBox.innerHTML = '';
+      mediaBox.style.padding = '0';
+      img = document.createElement('img');
+      img.setAttribute('data-gild-png-banner', '1');
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;border-radius:6px;';
+      mediaBox.appendChild(img);
+    }
+    if (img.getAttribute('src') !== FILES[key]) img.src = FILES[key];
+  }
+
+  var obs = new MutationObserver(applyPngBanners);
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true, attributes: true });
+  document.addEventListener('click', function () { setTimeout(applyPngBanners, 20); setTimeout(applyPngBanners, 100); });
+})();
 })();
