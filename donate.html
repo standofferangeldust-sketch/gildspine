@@ -698,11 +698,11 @@
 <script>
 (function () {
   var QR_MAP = [
-    { keys: ['trc20', 'trc-20', 'usdt'], src: 'qr/qr-usdt-trc20.jpg', label: 'USDT TRC-20' },
-    { keys: ['ton'], src: 'qr/qr-ton.jpg', label: 'TON' },
-    { keys: ['sol', 'solana'], src: 'qr/qr-sol.jpg', label: 'Solana' },
-    { keys: ['btc', 'bitcoin'], src: 'qr/qr-btc.jpg', label: 'Bitcoin' },
-    { keys: ['eth', 'ethereum'], src: 'qr/qr-eth.jpg', label: 'Ethereum' }
+    { keys: ['trc20', 'trc-20', 'usdt'], src: 'qr/qr-usdt-trc20.png', label: 'USDT TRC-20' },
+    { keys: ['ton'], src: 'qr/qr-ton.png', label: 'TON' },
+    { keys: ['sol', 'solana'], src: 'qr/qr-sol.png', label: 'Solana' },
+    { keys: ['btc', 'bitcoin'], src: 'qr/qr-btc.png', label: 'Bitcoin' },
+    { keys: ['eth', 'ethereum'], src: 'qr/qr-eth.png', label: 'Ethereum' }
   ];
 
   function injectModalQR() {
@@ -723,7 +723,6 @@
       }
       if (!matched) return;
 
-      // Ищем золотую рамку-заглушку "QR СКОРО" внутри модального окна
       var placeholder = null;
       modal.querySelectorAll('div, section').forEach(function (el) {
         if (!placeholder && (el.textContent || '').toUpperCase().indexOf('QR СКОРО') !== -1 && el.offsetHeight > 100 && el.offsetHeight < 360) {
@@ -734,8 +733,10 @@
       var img = modal.querySelector('img[data-gild-real-qr]');
       if (!img && placeholder) {
         placeholder.innerHTML = '';
-        placeholder.style.background = '#ffffff';
-        placeholder.style.padding = '10px';
+        placeholder.style.background = '#0a0a0f';
+        placeholder.style.border = 'none';
+        placeholder.style.boxShadow = 'none';
+        placeholder.style.padding = '4px';
         placeholder.style.display = 'flex';
         placeholder.style.alignItems = 'center';
         placeholder.style.justifyContent = 'center';
@@ -758,5 +759,6 @@
   document.addEventListener('click', function () { setTimeout(injectModalQR, 20); setTimeout(injectModalQR, 100); });
 })();
 </script>
+
 </body>
 </html>
