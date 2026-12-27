@@ -705,15 +705,13 @@
     { keys: ['eth', 'ethereum'], src: 'qr/qr-eth.jpg', label: 'Ethereum' }
   ];
 
-  function injectRealQRs() {
-    var cards = document.querySelectorAll('[class*="crypto"], [class*="wallet"], [class*="coin"], [class*="card"]');
-    cards.forEach(function (card) {
-      if (card.dataset.realQrApplied) return;
-      if (card.offsetHeight > 520 || card.offsetHeight < 60) return;
+  function injectModalQR() {
+    var modals = document.querySelectorAll('[role="dialog"], [class*="modal"], [id*="modal"]');
+    modals.forEach(function (modal) {
+      if (modal.offsetParent === null && getComputedStyle(modal).display === 'none') return;
 
-      var text = (card.textContent || '').toLowerCase();
+      var text = (modal.textContent || '').toLowerCase();
       var matched = null;
-
       for (var i = 0; i < QR_MAP.length; i++) {
         for (var k = 0; k < QR_MAP[i].keys.length; k++) {
           if (text.indexOf(QR_MAP[i].keys[k]) !== -1) {
@@ -723,38 +721,41 @@
         }
         if (matched) break;
       }
-
       if (!matched) return;
-      card.dataset.realQrApplied = '1';
 
-      // Если внутри карточки уже есть старая картинка или заглушка QR — заменяем её
-      var existingQr = card.querySelector('img[src*="qr"], [class*="qr"], svg');
-      var box = document.createElement('div');
-      box.style.cssText = 'background:#ffffff;padding:8px;border-radius:8px;width:156px;height:156px;margin:12px auto;box-shadow:0 4px 16px rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;';
+      // Ищем золотую рамку-заглушку "QR СКОРО" внутри модального окна
+      var placeholder = null;
+      modal.querySelectorAll('div, section').forEach(function (el) {
+        if (!placeholder && (el.textContent || '').toUpperCase().indexOf('QR СКОРО') !== -1 && el.offsetHeight > 100 && el.offsetHeight < 360) {
+          placeholder = el;
+        }
+      });
 
-      var img = document.createElement('img');
-      img.src = matched.src;
-      img.alt = 'QR ' + matched.label;
-      img.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;border-radius:4px;';
-      box.appendChild(img);
+      var img = modal.querySelector('img[data-gild-real-qr]');
+      if (!img && placeholder) {
+        placeholder.innerHTML = '';
+        placeholder.style.background = '#ffffff';
+        placeholder.style.padding = '10px';
+        placeholder.style.display = 'flex';
+        placeholder.style.alignItems = 'center';
+        placeholder.style.justifyContent = 'center';
 
-      if (existingQr && existingQr.closest('[class*="qr"]')) {
-        existingQr.closest('[class*="qr"]').replaceWith(box);
-      } else if (existingQr && existingQr.tagName === 'IMG') {
-        existingQr.replaceWith(box);
-      } else {
-        // Вставляем QR-код перед кнопкой копирования или в конец карточки
-        var btn = card.querySelector('button');
-        if (btn && btn.parentNode) btn.parentNode.insertBefore(box, btn);
-        else card.appendChild(box);
+        img = document.createElement('img');
+        img.setAttribute('data-gild-real-qr', '1');
+        img.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;border-radius:6px;';
+        placeholder.appendChild(img);
+      }
+
+      if (img && img.getAttribute('src') !== matched.src) {
+        img.src = matched.src;
+        img.alt = 'QR ' + matched.label;
       }
     });
   }
 
-  setTimeout(injectRealQRs, 150);
-  setTimeout(injectRealQRs, 600);
-  document.addEventListener('DOMContentLoaded', injectRealQRs);
-  document.addEventListener('click', function () { setTimeout(injectRealQRs, 80); });
+  var obs = new MutationObserver(injectModalQR);
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true, attributes: true });
+  document.addEventListener('click', function () { setTimeout(injectModalQR, 20); setTimeout(injectModalQR, 100); });
 })();
 </script>
 </body>
