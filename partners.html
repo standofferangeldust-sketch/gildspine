@@ -6,26 +6,17 @@
   <title>Партнёры и реклама — GILDSPINE</title>
   <meta name="description" content="Биржа контрактов GILDSPINE: рекламный и партнёрский хаб, тарифы и бриф-заявка.">
   <meta name="theme-color" content="#0a0a0f">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a0a0f'/%3E%3Cpolygon points='32,8 54,32 32,56 10,32' fill='none' stroke='%23ffd700' stroke-width='5'/%3E%3Cpolygon points='32,19 43,32 32,45 21,32' fill='%23c9a227' opacity='0.45'/%3E%3C/svg%3E">
-<style>
-  /* Приводим кнопки RU / EN на partners.html к единой прямоугольной форме сайта */
-  .lang-switch, [class*="lang-switch"], [class*="lang-toggle"] {
-    display: inline-flex !important;
-    border: 1px solid rgba(201, 162, 39, 0.45) !important;
-    border-radius: 4px !important;
-    overflow: hidden !important;
-    padding: 0 !important;
-    gap: 0 !important;
-  }
-  [data-set-lang], .lang-switch button, [class*="lang-switch"] button {
-    border-radius: 0 !important;
-    border: none !important;
-    min-width: 42px !important;
-    height: 34px !important;
-    padding: 0 12px !important;
-    margin: 0 !important;
-  }
-</style>
+<script>
+(function() {
+  var ns = 'http://' + 'www.w3.org/2000/svg';
+  var svg = '<svg xmlns="' + ns + '" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#0a0a0f"/><polygon points="32,8 54,32 32,56 10,32" fill="none" stroke="#ffd700" stroke-width="5"/><polygon points="32,19 43,32 32,45 21,32" fill="#c9a227" opacity="0.45"/></svg>';
+  var link = document.createElement('link');
+  link.rel = 'icon';
+  link.type = 'image/svg+xml';
+  link.href = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+  document.head.appendChild(link);
+})();
+</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Cormorant+SC:wght@600&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
